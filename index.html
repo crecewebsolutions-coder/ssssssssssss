@@ -5,10 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Studyoot! — Quiz Interactivo de Estudio</title>
 
-  <!-- CDN Libraries for CSV (PapaParse) and Excel (SheetJS) -->
-  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-
   <style>
     /* ==========================================================================
        1. DESIGN TOKENS & BASE RESET
@@ -290,17 +286,10 @@
       font-size: clamp(0.95rem, 0.9rem + 0.3vw, 1.08rem);
     }
 
-    .lobby-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 1.25rem;
-      align-items: start;
-    }
-
-    @media (min-width: 820px) {
-      .lobby-grid {
-        grid-template-columns: 1.05fr 1fr;
-      }
+    .lobby-shell {
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
     }
 
     .panel {
@@ -358,42 +347,6 @@
       margin: 0;
       font-size: 0.88rem;
       color: var(--text-dark-muted);
-    }
-
-    /* Dropzone / Import Area */
-    .dropzone {
-      border: 2.5px dashed #A993DB;
-      background: #FAF8FF;
-      border-radius: var(--radius-md);
-      padding: 1.15rem;
-      text-align: center;
-      transition: border-color 150ms ease, background-color 150ms ease;
-    }
-
-    .dropzone.is-dragover {
-      border-color: var(--bg-mid);
-      background: #ECE4FF;
-    }
-
-    .dropzone-title {
-      font-weight: 800;
-      font-size: 0.98rem;
-      margin: 0 0 0.35rem;
-      color: var(--bg-deep);
-    }
-
-    .dropzone-sub {
-      margin: 0 0 0.9rem;
-      font-size: 0.83rem;
-      color: var(--text-dark-muted);
-      line-height: 1.4;
-    }
-
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.55rem;
     }
 
     .btn {
@@ -458,26 +411,6 @@
       background: var(--ans-red);
       color: #FFFFFF;
       box-shadow: 0 5px 0 var(--ans-red-shadow);
-    }
-
-    .import-feedback {
-      margin-top: 0.75rem;
-      padding: 0.65rem 0.85rem;
-      border-radius: var(--radius-sm);
-      font-size: 0.88rem;
-      font-weight: 700;
-    }
-
-    .import-feedback.is-ok {
-      background: #E6F6E2;
-      color: #175706;
-      border: 1px solid #A8DF9A;
-    }
-
-    .import-feedback.is-err {
-      background: #FDE8EC;
-      color: #961027;
-      border: 1px solid #F5A3B2;
     }
 
     /* Config Option Groups */
@@ -563,30 +496,6 @@
       font-weight: 600;
       color: var(--text-dark-muted);
       margin-top: 0.15rem;
-    }
-
-    .template-help {
-      margin-top: 0.85rem;
-      font-size: 0.8rem;
-      color: var(--text-dark-muted);
-    }
-
-    .template-help summary {
-      cursor: pointer;
-      font-weight: 700;
-      color: var(--bg-mid);
-      padding: 0.25rem 0;
-    }
-
-    .template-help code {
-      display: block;
-      margin-top: 0.45rem;
-      padding: 0.6rem;
-      background: #F1ECF9;
-      border-radius: 8px;
-      font-size: 0.76rem;
-      overflow-wrap: anywhere;
-      color: var(--bg-deep);
     }
 
     /* ==========================================================================
@@ -1299,21 +1208,9 @@
         font-size: 0.88rem;
       }
 
-      .lobby-grid {
-        gap: 0.85rem;
-      }
-
       .panel {
         border-radius: 18px;
         padding: 1rem;
-      }
-
-      .btn-row {
-        flex-direction: column;
-      }
-
-      .btn-row .btn {
-        width: 100%;
       }
 
       .game-hud {
@@ -1452,14 +1349,11 @@
     <section id="screen-lobby" class="screen screen-enter" aria-labelledby="lobby-heading">
       <div class="lobby-hero">
         <h1 id="lobby-heading" data-i18n="lobbyHeading">Prepárate para tu examen tipo Kahoot!</h1>
-        <p id="lobby-sub" data-i18n-html="lobbySub">Juega al instante con el banco de repaso integrado o importa tu guía completa en <strong>.csv</strong> o <strong>.xlsx</strong> (formato Blooket / Kahoot).</p>
+        <p id="lobby-sub" data-i18n="lobbySub">Repasa las 100 preguntas oficiales de tu guía BHS 175 (Weeks 1–11) con modo cronometrado o sin estrés.</p>
       </div>
 
-      <div class="lobby-grid">
-        <!-- Left Panel: Question Bank & Importer -->
+      <div class="lobby-shell">
         <div class="panel card-light">
-          <h2 class="panel-title" data-i18n="bankPanelTitle">📚 Banco de Preguntas</h2>
-
           <div class="deck-card" aria-live="polite">
             <div class="deck-header">
               <span id="deck-title" class="deck-name">BHS 175 Final Exam Review (Q1–Q100)</span>
@@ -1468,36 +1362,6 @@
             <p id="deck-meta" class="deck-meta">Guía completa de 100 preguntas (Weeks 1–11), opción múltiple y Verdadero/Falso.</p>
           </div>
 
-          <div id="dropzone" class="dropzone">
-            <p class="dropzone-title" data-i18n="dropTitle">Importar archivo .CSV o .XLSX</p>
-            <p class="dropzone-sub" data-i18n-html="dropSub">Arrastra tu archivo aquí o selecciónalo. Compatible con plantilla Blooket/Kahoot (<code>Question Text, Answer 1..4, Time Limit (sec), Correct Answer(s)</code>).</p>
-
-            <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.json" class="visually-hidden">
-
-            <div class="btn-row">
-              <button type="button" id="btn-browse-file" class="btn btn-primary" data-i18n="btnBrowse">
-                📂 Subir .CSV / .XLSX
-              </button>
-              <button type="button" id="btn-download-template" class="btn btn-secondary" data-i18n="btnTemplate">
-                ⬇ Plantilla CSV
-              </button>
-              <button type="button" id="btn-reset-demo" class="btn btn-secondary" hidden data-i18n="btnReset">
-                ↺ Restaurar Demo
-              </button>
-            </div>
-          </div>
-
-          <div id="import-feedback" class="import-feedback" hidden role="status"></div>
-
-          <details class="template-help">
-            <summary data-i18n="helpSummary">Ver columnas aceptadas (Blooket / Kahoot / CSV)</summary>
-            <p style="margin:0.35rem 0 0;" data-i18n-html="helpDesc">El importador detecta automáticamente columnas en inglés o español, números de respuesta (<code>1</code>, <code>2</code>, <code>1,3</code>), letras (<code>A-D</code>) o texto exacto. Para Verdadero/Falso, deja vacías Answer 3 y Answer 4.</p>
-            <code>Question Text, Answer 1, Answer 2, Answer 3, Answer 4, Time Limit (sec), Correct Answer(s)</code>
-          </details>
-        </div>
-
-        <!-- Right Panel: Game Options -->
-        <div class="panel card-light">
           <h2 class="panel-title" data-i18n="configPanelTitle">🎮 Configurar Partida</h2>
 
           <fieldset class="config-group">
@@ -2727,7 +2591,6 @@
       /* ========================================================================
          2. APPLICATION STATE & STORAGE
          ======================================================================== */
-      const STORAGE_KEY_BANK = 'studyoot_custom_bank_v2';
       const STORAGE_KEY_MUTE = 'studyoot_muted_v1';
       const STORAGE_KEY_LANG = 'studyoot_lang_v1';
 
@@ -2740,18 +2603,9 @@
           muteAriaOn: 'Silenciar efectos de sonido',
           muteAriaOff: 'Activar efectos de sonido',
           lobbyHeading: 'Prepárate para tu examen tipo Kahoot!',
-          lobbySub: 'Juega al instante con el banco de repaso integrado o importa tu guía completa en <strong>.csv</strong> o <strong>.xlsx</strong> (formato Blooket / Kahoot).',
-          bankPanelTitle: '📚 Banco de Preguntas',
+          lobbySub: 'Repasa las 100 preguntas oficiales de tu guía BHS 175 (Weeks 1–11) con modo cronometrado o sin estrés.',
           deckCount: (n) => `${n} preguntas`,
           deckMetaDefault: 'Guía completa de 100 preguntas (Weeks 1–11), opción múltiple y Verdadero/Falso.',
-          deckMetaCustom: 'Banco personalizado cargado y guardado en este navegador.',
-          dropTitle: 'Importar archivo .CSV o .XLSX',
-          dropSub: 'Arrastra tu archivo aquí o selecciónalo. Compatible con plantilla Blooket/Kahoot (<code>Question Text, Answer 1..4, Time Limit (sec), Correct Answer(s)</code>).',
-          btnBrowse: '📂 Subir .CSV / .XLSX',
-          btnTemplate: '⬇ Plantilla CSV',
-          btnReset: '↺ Restaurar Demo',
-          helpSummary: 'Ver columnas aceptadas (Blooket / Kahoot / CSV)',
-          helpDesc: 'El importador detecta automáticamente columnas en inglés o español, números de respuesta (<code>1</code>, <code>2</code>, <code>1,3</code>), letras (<code>A-D</code>) o texto exacto. Para Verdadero/Falso, deja vacías Answer 3 y Answer 4.',
           configPanelTitle: '🎮 Configurar Partida',
           modeLabel: 'Modo de estudio',
           modeClassic: '⏱ Clásico',
@@ -2806,9 +2660,7 @@
           statusOk: '✓ Correcta',
           statusErr: '✕ Incorrecta',
           yourChoice: 'Tu elección:',
-          correctLabel: 'Correcta:',
-          demoRestored: '↺ Banco oficial BHS 175 restaurado.',
-          importedOk: (n, file) => `✅ ¡Importadas ${n} preguntas desde "${file}"!`
+          correctLabel: 'Correcta:'
         },
         en: {
           quitQuiz: '← Back to Lobby',
@@ -2818,18 +2670,9 @@
           muteAriaOn: 'Mute sound effects',
           muteAriaOff: 'Unmute sound effects',
           lobbyHeading: 'Get ready for your Kahoot-style exam!',
-          lobbySub: 'Play right away with the built-in study bank or import your full guide in <strong>.csv</strong> or <strong>.xlsx</strong> (Blooket / Kahoot format).',
-          bankPanelTitle: '📚 Question Bank',
+          lobbySub: 'Study all 100 official questions from your BHS 175 Final Exam Review (Weeks 1–11) in timed or stress-free mode.',
           deckCount: (n) => `${n} questions`,
           deckMetaDefault: 'Complete 100-question study guide (Weeks 1–11), multiple choice and True/False.',
-          deckMetaCustom: 'Custom question bank loaded and saved in this browser.',
-          dropTitle: 'Import .CSV or .XLSX file',
-          dropSub: 'Drag & drop your file here or browse. Compatible with Blooket/Kahoot template (<code>Question Text, Answer 1..4, Time Limit (sec), Correct Answer(s)</code>).',
-          btnBrowse: '📂 Upload .CSV / .XLSX',
-          btnTemplate: '⬇ CSV Template',
-          btnReset: '↺ Restore Demo',
-          helpSummary: 'View accepted columns (Blooket / Kahoot / CSV)',
-          helpDesc: 'The importer auto-detects English or Spanish headers, answer numbers (<code>1</code>, <code>2</code>, <code>1,3</code>), letters (<code>A-D</code>), or exact text. For True/False, leave Answer 3 and Answer 4 empty.',
           configPanelTitle: '🎮 Game Setup',
           modeLabel: 'Study mode',
           modeClassic: '⏱ Classic',
@@ -2884,9 +2727,7 @@
           statusOk: '✓ Correct',
           statusErr: '✕ Incorrect',
           yourChoice: 'Your choice:',
-          correctLabel: 'Correct:',
-          demoRestored: '↺ Official BHS 175 bank restored.',
-          importedOk: (n, file) => `✅ Imported ${n} questions from "${file}"!`
+          correctLabel: 'Correct:'
         }
       };
 
@@ -2899,7 +2740,6 @@
         lang: 'es',            // 'es' | 'en'
         bankName: DEFAULT_BANK_NAME,
         bankQuestions: [...DEFAULT_QUESTIONS],
-        isCustomBank: false,
 
         // Quiz session config
         mode: 'classic',       // 'classic' | 'relaxed'
@@ -2951,12 +2791,6 @@
         deckTitle: document.getElementById('deck-title'),
         deckCountBadge: document.getElementById('deck-count-badge'),
         deckMeta: document.getElementById('deck-meta'),
-        dropzone: document.getElementById('dropzone'),
-        fileInput: document.getElementById('file-input'),
-        btnBrowseFile: document.getElementById('btn-browse-file'),
-        btnDownloadTemplate: document.getElementById('btn-download-template'),
-        btnResetDemo: document.getElementById('btn-reset-demo'),
-        importFeedback: document.getElementById('import-feedback'),
         btnStartQuiz: document.getElementById('btn-start-quiz'),
 
         // Game
@@ -3094,7 +2928,7 @@
 
         updateMuteUI();
         dom.deckCountBadge.textContent = t('deckCount', state.bankQuestions.length);
-        dom.deckMeta.textContent = state.isCustomBank ? t('deckMetaCustom') : t('deckMetaDefault');
+        dom.deckMeta.textContent = t('deckMetaDefault');
 
         if (state.phase === 'lobby') {
           document.title = t('titleLobby');
@@ -3174,347 +3008,7 @@
       }
 
       /* ========================================================================
-         6. CSV / XLSX / JSON IMPORT ENGINE (Blooket / Kahoot Compatible)
-         ======================================================================== */
-      function normalizeHeader(str) {
-        return String(str ?? '')
-          .trim()
-          .toLowerCase()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .replace(/[^a-z0-9]+/g, ' ')
-          .trim();
-      }
-
-      // Built-in RFC-4180 CSV parser fallback in case user runs completely offline
-      function fallbackParseCSV(text) {
-        const rows = [];
-        let row = [];
-        let field = '';
-        let inQuotes = false;
-
-        for (let i = 0; i < text.length; i++) {
-          const ch = text[i];
-          const next = text[i + 1];
-
-          if (inQuotes) {
-            if (ch === '"' && next === '"') {
-              field += '"';
-              i++;
-            } else if (ch === '"') {
-              inQuotes = false;
-            } else {
-              field += ch;
-            }
-          } else {
-            if (ch === '"') {
-              inQuotes = true;
-            } else if (ch === ',') {
-              row.push(field);
-              field = '';
-            } else if (ch === '\r' && next === '\n') {
-              row.push(field);
-              rows.push(row);
-              row = [];
-              field = '';
-              i++;
-            } else if (ch === '\n' || ch === '\r') {
-              row.push(field);
-              rows.push(row);
-              row = [];
-              field = '';
-            } else {
-              field += ch;
-            }
-          }
-        }
-        if (field.length > 0 || row.length > 0) {
-          row.push(field);
-          rows.push(row);
-        }
-        return rows;
-      }
-
-      function parseCorrectAnswerTokens(rawCorrect, answers) {
-        const raw = String(rawCorrect ?? '').trim();
-        if (!raw) return [];
-
-        const letterMap = { a: 0, b: 1, c: 2, d: 3, e: 4, f: 5, g: 6 };
-        const tokens = raw.split(/[,;|/]+/).map(t => t.trim()).filter(Boolean);
-        const indices = new Set();
-
-        for (const token of tokens) {
-          const lower = token.toLowerCase();
-          if (/^[1-7]$/.test(lower)) {
-            const idx = Number(lower) - 1;
-            if (idx < answers.length) indices.add(idx);
-          } else if (lower in letterMap) {
-            const idx = letterMap[lower];
-            if (idx < answers.length) indices.add(idx);
-          } else {
-            // Exact text match (case-insensitive)
-            const matchedIdx = answers.findIndex(a => a.trim().toLowerCase() === lower);
-            if (matchedIdx !== -1) indices.add(matchedIdx);
-          }
-        }
-
-        // Also handle full string exact match (e.g. if answer itself contains a comma)
-        if (indices.size === 0) {
-          const fullIdx = answers.findIndex(a => a.trim().toLowerCase() === raw.toLowerCase());
-          if (fullIdx !== -1) indices.add(fullIdx);
-        }
-
-        return Array.from(indices).sort((a, b) => a - b);
-      }
-
-      function extractQuestionsFromMatrix(matrix) {
-        if (!Array.isArray(matrix) || matrix.length < 2) {
-          throw new Error('El archivo no contiene suficientes filas.');
-        }
-
-        // Find the header row (supports Kahoot templates where headers may not be on row 0)
-        let headerRowIdx = -1;
-        let colMap = null;
-
-        for (let r = 0; r < Math.min(matrix.length, 15); r++) {
-          const row = matrix[r];
-          if (!Array.isArray(row)) continue;
-          const norms = row.map(normalizeHeader);
-
-          const qIdx = norms.findIndex(h =>
-            h === 'question text' || h === 'question' || h === 'pregunta' || h.startsWith('question ')
-          );
-          const a1Idx = norms.findIndex(h => h === 'answer 1' || h === 'opcion 1' || h === 'respuesta 1');
-          const a2Idx = norms.findIndex(h => h === 'answer 2' || h === 'opcion 2' || h === 'respuesta 2');
-
-          if (qIdx !== -1 && a1Idx !== -1 && a2Idx !== -1) {
-            headerRowIdx = r;
-            colMap = {
-              q: qIdx,
-              answerCols: [1, 2, 3, 4, 5, 6, 7].map(n =>
-                norms.findIndex(h => h === `answer ${n}` || h === `opcion ${n}` || h === `respuesta ${n}`)
-              ),
-              time: norms.findIndex(h =>
-                h === 'time limit sec' || h === 'time limit' || h === 'tiempo' || h.includes('time limit')
-              ),
-              correct: norms.findIndex(h =>
-                h === 'correct answer s' || h === 'correct answer' || h === 'correct answers' ||
-                h === 'respuesta correcta' || h === 'correct'
-              )
-            };
-            break;
-          }
-        }
-
-        if (headerRowIdx === -1 || !colMap || colMap.correct === -1) {
-          throw new Error(
-            'No se encontraron las columnas esperadas (Question Text, Answer 1, Answer 2, Correct Answer(s)).'
-          );
-        }
-
-        const parsed = [];
-        for (let r = headerRowIdx + 1; r < matrix.length; r++) {
-          const row = matrix[r];
-          if (!Array.isArray(row)) continue;
-
-          const qText = String(row[colMap.q] ?? '').trim();
-          if (!qText) continue;
-
-          const rawSlots = colMap.answerCols.map(cIdx =>
-            cIdx !== -1 ? String(row[cIdx] ?? '').trim() : ''
-          );
-
-          // Resolve correct answer against original 1-7 slots, then compact non-empty options
-          const rawCorrectIndices = parseCorrectAnswerTokens(row[colMap.correct], rawSlots);
-          const answers = [];
-          const correctIndices = [];
-
-          rawSlots.forEach((optText, slotIdx) => {
-            if (!optText) return;
-            const compactedIdx = answers.length;
-            answers.push(optText);
-            if (rawCorrectIndices.includes(slotIdx)) {
-              correctIndices.push(compactedIdx);
-            }
-          });
-
-          if (answers.length < 2 || correctIndices.length === 0) continue;
-
-          const rawTime = colMap.time !== -1 ? Number(row[colMap.time]) : 20;
-          const timeLimit = Number.isFinite(rawTime) && rawTime > 0 ? Math.min(Math.round(rawTime), 240) : 20;
-
-          parsed.push({
-            question: qText,
-            answers: answers.slice(0, 7),
-            correctIndices,
-            timeLimit
-          });
-        }
-
-        if (parsed.length === 0) {
-          throw new Error('No se encontraron preguntas válidas con al menos 2 respuestas y respuesta correcta.');
-        }
-
-        return parsed;
-      }
-
-      function normalizeJsonQuestions(jsonData) {
-        const list = Array.isArray(jsonData) ? jsonData : jsonData?.questions;
-        if (!Array.isArray(list) || list.length === 0) {
-          throw new Error('El JSON debe ser un arreglo de preguntas.');
-        }
-
-        const parsed = list.map((item) => {
-          const qText = String(item.question ?? item['Question Text'] ?? '').trim();
-          const answers = Array.isArray(item.answers)
-            ? item.answers.map(a => String(a ?? '').trim()).filter(Boolean)
-            : [1, 2, 3, 4, 5, 6, 7]
-                .map(n => item[`Answer ${n}`])
-                .map(a => String(a ?? '').trim())
-                .filter(Boolean);
-
-          let correctIndices = [];
-          if (Array.isArray(item.correctIndices)) {
-            correctIndices = item.correctIndices.filter(i => Number.isInteger(i) && i >= 0 && i < answers.length);
-          } else {
-            correctIndices = parseCorrectAnswerTokens(item.correct ?? item['Correct Answer(s)'], answers);
-          }
-
-          if (!qText || answers.length < 2 || correctIndices.length === 0) return null;
-          const timeLimit = Number(item.timeLimit ?? item['Time Limit (sec)']) || 20;
-          return {
-            meta: item.meta ? String(item.meta) : undefined,
-            question: qText,
-            answers: answers.slice(0, 7),
-            correctIndices,
-            timeLimit
-          };
-        }).filter(Boolean);
-
-        if (parsed.length === 0) {
-          throw new Error('El archivo JSON no contiene preguntas con formato válido.');
-        }
-        return parsed;
-      }
-
-      async function handleFileImport(file) {
-        if (!file) return;
-        const ext = file.name.split('.').pop().toLowerCase();
-
-        try {
-          let questions = [];
-
-          if (ext === 'json') {
-            const text = await file.text();
-            questions = normalizeJsonQuestions(JSON.parse(text));
-          } else if (ext === 'csv') {
-            const text = await file.text();
-            let matrix;
-            if (typeof window.Papa !== 'undefined') {
-              const res = window.Papa.parse(text, { skipEmptyLines: true });
-              matrix = res.data;
-            } else {
-              matrix = fallbackParseCSV(text);
-            }
-            questions = extractQuestionsFromMatrix(matrix);
-          } else if (ext === 'xlsx' || ext === 'xls') {
-            if (typeof window.XLSX === 'undefined') {
-              throw new Error('No se pudo cargar SheetJS (revisa tu conexión o usa formato .CSV).');
-            }
-            const buffer = await file.arrayBuffer();
-            const workbook = window.XLSX.read(buffer, { type: 'array' });
-            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-            const matrix = window.XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
-            questions = extractQuestionsFromMatrix(matrix);
-          } else {
-            throw new Error('Formato no soportado. Usa .csv, .xlsx, .xls o .json.');
-          }
-
-          setActiveBank(file.name.replace(/\.[^.]+$/, ''), questions, true);
-          showImportFeedback(t('importedOk', questions.length, file.name), true);
-        } catch (err) {
-          showImportFeedback(`⚠ ${err.message || 'Error al procesar el archivo.'}`, false);
-        } finally {
-          dom.fileInput.value = '';
-        }
-      }
-
-      function showImportFeedback(msg, isOk) {
-        dom.importFeedback.textContent = msg;
-        dom.importFeedback.className = `import-feedback ${isOk ? 'is-ok' : 'is-err'}`;
-        dom.importFeedback.hidden = false;
-        announce(msg);
-      }
-
-      function setActiveBank(name, questions, isCustom) {
-        state.bankName = name;
-        state.bankQuestions = questions;
-        state.isCustomBank = isCustom;
-
-        dom.deckTitle.textContent = name;
-        dom.deckCountBadge.textContent = t('deckCount', questions.length);
-        dom.deckMeta.textContent = isCustom ? t('deckMetaCustom') : t('deckMetaDefault');
-        dom.btnResetDemo.hidden = !isCustom;
-
-        if (isCustom) {
-          try {
-            localStorage.setItem(STORAGE_KEY_BANK, JSON.stringify({ name, questions }));
-          } catch {
-            // Ignore quota errors on very large banks
-          }
-        } else {
-          localStorage.removeItem(STORAGE_KEY_BANK);
-        }
-
-        syncRoundSizeOptions();
-      }
-
-      function syncRoundSizeOptions() {
-        const total = state.bankQuestions.length;
-        const radios = Array.from(document.querySelectorAll('input[name="round-size"]'));
-        let checkedStillValid = false;
-
-        radios.forEach(radio => {
-          if (radio.value === 'all') {
-            radio.disabled = false;
-            if (radio.checked) checkedStillValid = true;
-            return;
-          }
-          const num = Number(radio.value);
-          // Allow 10/20/50 if total >= num OR if total >= 1 when selecting "all"
-          radio.disabled = total < num;
-          if (radio.checked && !radio.disabled) checkedStillValid = true;
-        });
-
-        if (!checkedStillValid) {
-          const allRadio = radios.find(r => r.value === 'all');
-          if (allRadio) allRadio.checked = true;
-        }
-      }
-
-      function downloadCsvTemplate() {
-        const rows = [
-          ['Question Text', 'Answer 1', 'Answer 2', 'Answer 3', 'Answer 4', 'Time Limit (sec)', 'Correct Answer(s)'],
-          ['Ejemplo opción múltiple: ¿Cuál es la capital de Francia?', 'Madrid', 'París', 'Roma', 'Berlín', '20', '2'],
-          ['Ejemplo Verdadero/Falso: El hipocampo participa en la consolidación de la memoria.', 'True', 'False', '', '', '20', '1']
-        ];
-        const csv = rows
-          .map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-          .join('\r\n');
-
-        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'plantilla-blooket-kahoot.csv';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      }
-
-      /* ========================================================================
-         7. GAMEPLAY ENGINE
+         6. GAMEPLAY ENGINE
          ======================================================================== */
       function readLobbyConfig() {
         state.mode = document.querySelector('input[name="study-mode"]:checked')?.value || 'classic';
@@ -4049,36 +3543,8 @@
       }
 
       /* ========================================================================
-         10. EVENT LISTENERS & INITIALIZATION
+         8. EVENT LISTENERS & INITIALIZATION
          ======================================================================== */
-      // File picker & drag-and-drop
-      dom.btnBrowseFile.addEventListener('click', () => dom.fileInput.click());
-      dom.fileInput.addEventListener('change', (e) => {
-        if (e.target.files?.[0]) handleFileImport(e.target.files[0]);
-      });
-
-      dom.dropzone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dom.dropzone.classList.add('is-dragover');
-      });
-
-      dom.dropzone.addEventListener('dragleave', () => {
-        dom.dropzone.classList.remove('is-dragover');
-      });
-
-      dom.dropzone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dom.dropzone.classList.remove('is-dragover');
-        if (e.dataTransfer.files?.[0]) handleFileImport(e.dataTransfer.files[0]);
-      });
-
-      dom.btnDownloadTemplate.addEventListener('click', downloadCsvTemplate);
-
-      dom.btnResetDemo.addEventListener('click', () => {
-        setActiveBank(DEFAULT_BANK_NAME, [...DEFAULT_QUESTIONS], false);
-        showImportFeedback(t('demoRestored'), true);
-      });
-
       // Language toggle (ES <-> EN)
       dom.btnLang.addEventListener('click', () => {
         state.lang = state.lang === 'es' ? 'en' : 'es';
@@ -4148,7 +3614,7 @@
         }
       });
 
-      // Initialize saved preferences & custom bank
+      // Initialize saved preferences
       (function init() {
         const savedLang = localStorage.getItem(STORAGE_KEY_LANG);
         if (savedLang === 'en' || savedLang === 'es') {
@@ -4156,21 +3622,7 @@
         }
         state.muted = localStorage.getItem(STORAGE_KEY_MUTE) === 'true';
 
-        try {
-          const savedBank = localStorage.getItem(STORAGE_KEY_BANK);
-          if (savedBank) {
-            const parsed = JSON.parse(savedBank);
-            if (parsed?.name && Array.isArray(parsed?.questions) && parsed.questions.length > 0) {
-              setActiveBank(parsed.name, parsed.questions, true);
-              applyLanguage();
-              return;
-            }
-          }
-        } catch {
-          localStorage.removeItem(STORAGE_KEY_BANK);
-        }
-
-        setActiveBank(DEFAULT_BANK_NAME, [...DEFAULT_QUESTIONS], false);
+        dom.deckTitle.textContent = DEFAULT_BANK_NAME;
         applyLanguage();
       })();
     })();
