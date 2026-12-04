@@ -1,0 +1,4179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Studyoot! — Quiz Interactivo de Estudio</title>
+
+  <!-- CDN Libraries for CSV (PapaParse) and Excel (SheetJS) -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & BASE RESET
+       ========================================================================== */
+    :root {
+      --bg-deep: #25076B;
+      --bg-mid: #46178F;
+      --bg-surface: rgba(255, 255, 255, 0.1);
+      --bg-card: #FFFFFF;
+      --text-light: #FFFFFF;
+      --text-muted: rgba(255, 255, 255, 0.82);
+      --text-dark: #1E1B2E;
+      --text-dark-muted: #57526E;
+
+      /* Classic Kahoot Answer Colors */
+      --ans-red: #E21B3C;
+      --ans-red-shadow: #A80F29;
+      --ans-blue: #1368CE;
+      --ans-blue-shadow: #0B4996;
+      --ans-yellow: #D89E00;
+      --ans-yellow-shadow: #9C7100;
+      --ans-green: #26890C;
+      --ans-green-shadow: #195E06;
+
+      /* Feedback & Accent Colors */
+      --accent-pink: #FF3355;
+      --accent-cyan: #00D2FF;
+      --accent-gold: #FFC700;
+      --success: #26890C;
+      --success-bright: #33B611;
+      --error: #E21B3C;
+      --border-subtle: rgba(255, 255, 255, 0.18);
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --target-size: 40px;
+
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    @media (pointer: coarse) {
+      :root {
+        --target-size: 44px;
+      }
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-padding-top: 4.5rem;
+      scroll-padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      font-family: var(--font-sans);
+      color: var(--text-light);
+      background: radial-gradient(circle at 18% 15%, var(--bg-mid) 0%, var(--bg-deep) 68%, #18044A 100%);
+      overflow-wrap: break-word;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Accessible Focus Indicators */
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+      outline: 3px solid #FFFFFF;
+      outline-offset: 3px;
+    }
+
+    .card-light :where(a, button, input, select, textarea):focus-visible {
+      outline-color: var(--bg-mid);
+    }
+
+    :where(button, select, input:not([type="checkbox"], [type="radio"]), [role="button"]) {
+      min-block-size: var(--target-size);
+      font-family: inherit;
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+      text-wrap: balance;
+      line-height: 1.2;
+    }
+
+    p, li {
+      text-wrap: pretty;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       2. DECORATIVE BACKGROUND SHAPES (Kahoot Lobby Vibe)
+       ========================================================================== */
+    .bg-shapes {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+      opacity: 0.11;
+    }
+
+    .bg-shape {
+      position: absolute;
+      background: #FFFFFF;
+    }
+
+    .bg-shape--circle {
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      top: -90px;
+      right: -70px;
+    }
+
+    .bg-shape--diamond {
+      width: 240px;
+      height: 240px;
+      border-radius: 28px;
+      transform: rotate(45deg);
+      bottom: -80px;
+      left: -60px;
+    }
+
+    .bg-shape--square {
+      width: 150px;
+      height: 150px;
+      border-radius: 20px;
+      transform: rotate(18deg);
+      top: 42%;
+      left: 6%;
+    }
+
+    /* ==========================================================================
+       3. TOP BAR / HEADER
+       ========================================================================== */
+    .topbar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: max(0.75rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) 0.75rem max(1rem, env(safe-area-inset-left, 0px));
+      background: rgba(16, 3, 52, 0.42);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 900;
+      font-size: clamp(1.15rem, 1rem + 0.8vw, 1.45rem);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      display: inline-grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--ans-red), var(--ans-yellow));
+      color: #FFFFFF;
+      font-size: 1.1rem;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+      flex-shrink: 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background-color 150ms ease-out, transform 150ms ease-out;
+    }
+
+    .pill-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .pill-btn:active {
+      transform: scale(0.97);
+    }
+
+    .pill-btn[aria-pressed="true"] {
+      background: rgba(255, 51, 85, 0.28);
+      border-color: #FF758F;
+    }
+
+    /* ==========================================================================
+       4. MAIN APP CONTAINER & SCREEN TRANSITIONS
+       ========================================================================== */
+    .app-main {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.25rem max(1rem, env(safe-area-inset-right, 0px)) max(1.5rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .screen-enter {
+        animation: screenFadeIn 240ms ease-out both;
+      }
+      @keyframes screenFadeIn {
+        from { opacity: 0; translate: 0 10px; }
+        to { opacity: 1; translate: 0 0; }
+      }
+    }
+
+    /* ==========================================================================
+       5. LOBBY SCREEN
+       ========================================================================== */
+    .lobby-hero {
+      text-align: center;
+      margin-bottom: 1.25rem;
+    }
+
+    .lobby-hero h1 {
+      font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .lobby-hero p {
+      margin: 0.5rem auto 0;
+      max-width: 62ch;
+      color: var(--text-muted);
+      font-size: clamp(0.95rem, 0.9rem + 0.3vw, 1.08rem);
+    }
+
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (min-width: 820px) {
+      .lobby-grid {
+        grid-template-columns: 1.05fr 1fr;
+      }
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.97);
+      color: var(--text-dark);
+      border-radius: var(--radius-lg);
+      padding: clamp(1.1rem, 3vw, 1.65rem);
+      box-shadow: 0 18px 40px rgba(13, 3, 43, 0.38);
+    }
+
+    .panel-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      color: var(--bg-deep);
+    }
+
+    /* Deck Status Box */
+    .deck-card {
+      background: #F4F1FA;
+      border: 2px solid #DED5F2;
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .deck-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .deck-name {
+      font-weight: 800;
+      font-size: 1.02rem;
+      color: var(--bg-deep);
+    }
+
+    .deck-badge {
+      background: var(--bg-mid);
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+    }
+
+    .deck-meta {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-dark-muted);
+    }
+
+    /* Dropzone / Import Area */
+    .dropzone {
+      border: 2.5px dashed #A993DB;
+      background: #FAF8FF;
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+      text-align: center;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--bg-mid);
+      background: #ECE4FF;
+    }
+
+    .dropzone-title {
+      font-weight: 800;
+      font-size: 0.98rem;
+      margin: 0 0 0.35rem;
+      color: var(--bg-deep);
+    }
+
+    .dropzone-sub {
+      margin: 0 0 0.9rem;
+      font-size: 0.83rem;
+      color: var(--text-dark-muted);
+      line-height: 1.4;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.55rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.15rem;
+      border-radius: 12px;
+      border: none;
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 140ms ease-out, box-shadow 140ms ease-out, filter 140ms ease-out;
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--bg-mid);
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 #2B0B5E;
+    }
+
+    .btn-primary:active:not(:disabled) {
+      box-shadow: 0 1px 0 #2B0B5E;
+    }
+
+    .btn-secondary {
+      background: #EAE4F7;
+      color: var(--bg-deep);
+      box-shadow: 0 3px 0 #CEC2EB;
+    }
+
+    .btn-start {
+      width: 100%;
+      padding: 0.95rem 1.4rem;
+      font-size: 1.15rem;
+      background: var(--ans-green);
+      color: #FFFFFF;
+      box-shadow: 0 5px 0 var(--ans-green-shadow);
+      margin-top: 0.5rem;
+    }
+
+    .btn-start:active:not(:disabled) {
+      box-shadow: 0 2px 0 var(--ans-green-shadow);
+    }
+
+    .btn-review-errors {
+      background: var(--ans-red);
+      color: #FFFFFF;
+      box-shadow: 0 5px 0 var(--ans-red-shadow);
+    }
+
+    .import-feedback {
+      margin-top: 0.75rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .import-feedback.is-ok {
+      background: #E6F6E2;
+      color: #175706;
+      border: 1px solid #A8DF9A;
+    }
+
+    .import-feedback.is-err {
+      background: #FDE8EC;
+      color: #961027;
+      border: 1px solid #F5A3B2;
+    }
+
+    /* Config Option Groups */
+    .config-group {
+      border: none;
+      margin: 0 0 1.15rem;
+      padding: 0;
+    }
+
+    .config-label {
+      display: block;
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--bg-deep);
+      margin-bottom: 0.5rem;
+    }
+
+    .segmented-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.55rem;
+    }
+
+    .segmented-grid--4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    @media (max-width: 440px) {
+      .segmented-grid--4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .choice-chip {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0.7rem 0.65rem;
+      border-radius: 12px;
+      border: 2px solid #D8CEF0;
+      background: #F9F7FD;
+      color: var(--text-dark);
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.9rem;
+      min-block-size: var(--target-size);
+      transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+    }
+
+    .choice-chip:hover {
+      border-color: #9E82DF;
+    }
+
+    .choice-chip input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .choice-chip:has(input:checked) {
+      background: #EDE4FF;
+      border-color: var(--bg-mid);
+      color: var(--bg-deep);
+      box-shadow: inset 0 0 0 1px var(--bg-mid);
+    }
+
+    .choice-chip:has(input:focus-visible) {
+      outline: 3px solid var(--bg-mid);
+      outline-offset: 2px;
+    }
+
+    .choice-chip:has(input:disabled) {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .choice-sub {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-dark-muted);
+      margin-top: 0.15rem;
+    }
+
+    .template-help {
+      margin-top: 0.85rem;
+      font-size: 0.8rem;
+      color: var(--text-dark-muted);
+    }
+
+    .template-help summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--bg-mid);
+      padding: 0.25rem 0;
+    }
+
+    .template-help code {
+      display: block;
+      margin-top: 0.45rem;
+      padding: 0.6rem;
+      background: #F1ECF9;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      overflow-wrap: anywhere;
+      color: var(--bg-deep);
+    }
+
+    /* ==========================================================================
+       6. GAMEPLAY SCREEN (HUD + QUESTION + 2x2 ANSWERS)
+       ========================================================================== */
+    .game-hud {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.75rem;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    @media (min-width: 640px) {
+      .game-hud {
+        grid-template-columns: auto 1fr auto;
+      }
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: rgba(16, 3, 52, 0.55);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 0.42rem 0.9rem;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .hud-center-stats {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.55rem;
+      grid-column: 1 / -1;
+    }
+
+    @media (min-width: 640px) {
+      .hud-center-stats {
+        grid-column: auto;
+      }
+    }
+
+    .streak-pill {
+      background: linear-gradient(135deg, #FF5E00, #FF9900);
+      border-color: #FFD166;
+      color: #FFFFFF;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .streak-pill.is-hot {
+        animation: streakPop 360ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      @keyframes streakPop {
+        0% { transform: scale(0.82); }
+        60% { transform: scale(1.12); }
+        100% { transform: scale(1); }
+      }
+    }
+
+    /* Animated Progress Bar */
+    .timer-bar-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 1rem;
+    }
+
+    .timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #00D2FF, #3AF29B);
+      transform-origin: left center;
+      transition: background-color 200ms ease;
+    }
+
+    .timer-bar-fill.is-danger {
+      background: linear-gradient(90deg, #FF3355, #FF7700);
+    }
+
+    /* Question Stage + Circular Timer */
+    .question-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .stage-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    /* Circular SVG Timer */
+    .circle-timer {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .circle-timer svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .circle-timer-bg {
+      fill: rgba(16, 3, 52, 0.55);
+      stroke: rgba(255, 255, 255, 0.22);
+      stroke-width: 7;
+    }
+
+    .circle-timer-fg {
+      fill: none;
+      stroke: #00E5FF;
+      stroke-width: 7;
+      stroke-linecap: round;
+      transition: stroke 200ms ease;
+    }
+
+    .circle-timer.is-danger .circle-timer-fg {
+      stroke: #FF3355;
+    }
+
+    .circle-timer-text {
+      position: relative;
+      font-weight: 900;
+      font-size: 1.55rem;
+      color: #FFFFFF;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .circle-timer.is-danger .circle-timer-text {
+      color: #FFD1D9;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .circle-timer.is-danger {
+        animation: urgentPulse 0.8s ease-in-out infinite alternate;
+      }
+      @keyframes urgentPulse {
+        from { transform: scale(1); }
+        to { transform: scale(1.07); }
+      }
+    }
+
+    .question-card {
+      width: 100%;
+      background: #FFFFFF;
+      color: var(--text-dark);
+      border-radius: var(--radius-lg);
+      padding: clamp(1.15rem, 3.2vw, 2rem);
+      text-align: center;
+      box-shadow: 0 14px 32px rgba(13, 3, 43, 0.35);
+      min-block-size: 130px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    .question-type-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      background: #EDE4FF;
+      color: var(--bg-mid);
+    }
+
+    .question-text {
+      font-size: clamp(1.15rem, 1rem + 1.15vw, 1.75rem);
+      font-weight: 800;
+      line-height: 1.32;
+      color: var(--text-dark);
+    }
+
+    /* 2x2 Kahoot Answer Grid */
+    .answers-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.85rem;
+      flex: 1;
+    }
+
+    @media (min-width: 640px) {
+      .answers-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+      }
+    }
+
+    .answers-grid.is-tf {
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 640px) {
+      .answers-grid.is-tf {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .ans-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      padding: 1rem 1.15rem;
+      min-block-size: 86px;
+      border: none;
+      border-radius: var(--radius-md);
+      color: #FFFFFF;
+      text-align: left;
+      font-weight: 800;
+      font-size: clamp(1rem, 0.92rem + 0.45vw, 1.22rem);
+      line-height: 1.28;
+      cursor: pointer;
+      transition: transform 120ms ease-out, filter 150ms ease, opacity 180ms ease, box-shadow 120ms ease-out;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .answers-grid.is-tf .ans-btn {
+      min-block-size: 132px;
+      justify-content: center;
+      font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.65rem);
+    }
+
+    .ans-btn--red {
+      background: var(--ans-red);
+      box-shadow: 0 6px 0 var(--ans-red-shadow);
+    }
+
+    .ans-btn--blue {
+      background: var(--ans-blue);
+      box-shadow: 0 6px 0 var(--ans-blue-shadow);
+    }
+
+    .ans-btn--yellow {
+      background: var(--ans-yellow);
+      box-shadow: 0 6px 0 var(--ans-yellow-shadow);
+    }
+
+    .ans-btn--green {
+      background: var(--ans-green);
+      box-shadow: 0 6px 0 var(--ans-green-shadow);
+    }
+
+    .ans-btn--purple {
+      background: #864CBF;
+      box-shadow: 0 6px 0 #5E2E91;
+    }
+
+    .ans-btn--teal {
+      background: #008B8B;
+      box-shadow: 0 6px 0 #005C5C;
+    }
+
+    .ans-btn--orange {
+      background: #E05A1B;
+      box-shadow: 0 6px 0 #A33B0A;
+    }
+
+    .ans-btn:hover:not(:disabled) {
+      filter: brightness(1.07);
+      transform: translateY(-2px);
+    }
+
+    .ans-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .ans-btn:disabled {
+      cursor: default;
+    }
+
+    /* Post-answer states */
+    .ans-btn.is-correct {
+      background: var(--success-bright) !important;
+      box-shadow: 0 0 0 4px #FFFFFF, 0 6px 0 #1B6807 !important;
+      opacity: 1 !important;
+      z-index: 2;
+    }
+
+    .ans-btn.is-dimmed {
+      opacity: 0.34;
+      filter: saturate(0.45);
+      transform: none;
+    }
+
+    .ans-btn.is-wrong-pick {
+      opacity: 0.65;
+      box-shadow: 0 0 0 3px #FFD1D9, 0 4px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .ans-shape {
+      display: inline-grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.18);
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+
+    .ans-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .ans-kbd {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 0.15rem 0.45rem;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      flex-shrink: 0;
+    }
+
+    @media (pointer: coarse) {
+      .ans-kbd {
+        display: none;
+      }
+    }
+
+    .ans-status-badge {
+      font-size: 1.25rem;
+      font-weight: 900;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    /* Immediate Feedback Banner (Overlay / Intermediate Bar) */
+    .feedback-banner {
+      margin-top: 1rem;
+      border-radius: var(--radius-lg);
+      padding: 1.15rem 1.35rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .feedback-banner.is-correct {
+      background: linear-gradient(135deg, #1E7E09, #2EA312);
+    }
+
+    .feedback-banner.is-incorrect {
+      background: linear-gradient(135deg, #B5122D, #E21B3C);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .feedback-banner {
+        animation: bannerPop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      @keyframes bannerPop {
+        from { opacity: 0; transform: translateY(12px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+    }
+
+    .feedback-title {
+      font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.65rem);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .feedback-sub {
+      margin: 0.2rem 0 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.94);
+    }
+
+    .btn-next {
+      background: #FFFFFF;
+      color: var(--bg-deep);
+      padding: 0.8rem 1.45rem;
+      font-size: 1rem;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+    }
+
+    /* ==========================================================================
+       7. RESULTS / PODIUM & ANALYTICS SCREEN
+       ========================================================================== */
+    .podium-card {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06));
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(12px);
+      border-radius: var(--radius-lg);
+      padding: clamp(1.25rem, 3.5vw, 2rem);
+      text-align: center;
+      margin-bottom: 1.35rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .podium-stage {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 0.65rem;
+      margin: 1.25rem auto 1.4rem;
+      max-width: 420px;
+      height: 150px;
+    }
+
+    .podium-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+    }
+
+    .podium-medal {
+      font-size: 1.75rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .podium-bar {
+      width: 100%;
+      border-radius: 14px 14px 4px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem;
+      font-weight: 900;
+      color: #FFFFFF;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .podium-bar--2 {
+      height: 62%;
+      background: linear-gradient(180deg, #7C6CE6, #5342C4);
+      opacity: 0.72;
+    }
+
+    .podium-bar--1 {
+      height: 92%;
+      background: linear-gradient(180deg, #FFC700, #E09300);
+      color: #25076B;
+      box-shadow: 0 0 28px rgba(255, 199, 0, 0.45);
+    }
+
+    .podium-bar--3 {
+      height: 46%;
+      background: linear-gradient(180deg, #E25B88, #B5315E);
+      opacity: 0.72;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .podium-bar {
+        transform-origin: bottom center;
+        animation: podiumRise 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .podium-bar--2 { animation-delay: 80ms; }
+      .podium-bar--1 { animation-delay: 180ms; }
+      .podium-bar--3 { animation-delay: 40ms; }
+      @keyframes podiumRise {
+        from { transform: scaleY(0.15); opacity: 0; }
+        to { transform: scaleY(1); }
+      }
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (min-width: 680px) {
+      .stats-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .stat-box {
+      background: rgba(16, 3, 52, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: var(--radius-md);
+      padding: 0.9rem 0.75rem;
+    }
+
+    .stat-value {
+      font-size: clamp(1.35rem, 1.1rem + 1.1vw, 1.95rem);
+      font-weight: 900;
+      color: var(--accent-gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    .results-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+
+    /* Detailed Review List */
+    .review-panel {
+      background: #FFFFFF;
+      color: var(--text-dark);
+      border-radius: var(--radius-lg);
+      padding: clamp(1rem, 3vw, 1.5rem);
+      box-shadow: 0 18px 40px rgba(13, 3, 43, 0.35);
+    }
+
+    .review-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .filter-tab {
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      border: 1.5px solid #D8CEF0;
+      background: #F6F3FC;
+      color: var(--bg-deep);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .filter-tab[aria-pressed="true"] {
+      background: var(--bg-mid);
+      border-color: var(--bg-mid);
+      color: #FFFFFF;
+    }
+
+    .review-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .review-item {
+      border: 1.5px solid #E5DFF2;
+      border-left: 6px solid var(--success);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      background: #FCFBFF;
+    }
+
+    .review-item.is-wrong {
+      border-left-color: var(--error);
+      background: #FFF8F9;
+    }
+
+    .review-item-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .review-status {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+    }
+
+    .review-status.is-ok {
+      background: #E2F5DD;
+      color: #195E06;
+    }
+
+    .review-status.is-err {
+      background: #FCE1E6;
+      color: #961027;
+    }
+
+    .review-q {
+      font-weight: 800;
+      font-size: 0.98rem;
+      margin: 0 0 0.5rem;
+      color: var(--text-dark);
+    }
+
+    .review-answers {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.35rem;
+      font-size: 0.88rem;
+    }
+
+    @media (min-width: 600px) {
+      .review-answers {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .review-ans-tag {
+      padding: 0.4rem 0.65rem;
+      border-radius: 8px;
+      background: #F1ECF9;
+    }
+
+    .review-ans-tag.is-correct {
+      background: #E4F6DF;
+      color: #175706;
+      font-weight: 700;
+    }
+
+    .review-ans-tag.is-wrong {
+      background: #FDE4E8;
+      color: #961027;
+      font-weight: 700;
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* ==========================================================================
+       8. PHONE & COMPACT VIEWPORT ADAPTATION (<= 639px)
+       ========================================================================== */
+    @media (max-width: 639px) {
+      .topbar {
+        padding: max(0.55rem, env(safe-area-inset-top, 0px)) max(0.75rem, env(safe-area-inset-right, 0px)) 0.55rem max(0.75rem, env(safe-area-inset-left, 0px));
+        gap: 0.45rem;
+      }
+
+      .brand {
+        font-size: 1.05rem;
+        gap: 0.45rem;
+      }
+
+      .brand-badge {
+        width: 30px;
+        height: 30px;
+        font-size: 0.95rem;
+        border-radius: 8px;
+      }
+
+      .pill-btn {
+        padding: 0.35rem 0.65rem;
+        font-size: 0.78rem;
+        gap: 0.3rem;
+      }
+
+      .app-main {
+        padding: 0.85rem max(0.75rem, env(safe-area-inset-right, 0px)) max(1.1rem, env(safe-area-inset-bottom, 0px)) max(0.75rem, env(safe-area-inset-left, 0px));
+      }
+
+      .lobby-hero {
+        margin-bottom: 0.85rem;
+      }
+
+      .lobby-hero h1 {
+        font-size: 1.5rem;
+      }
+
+      .lobby-hero p {
+        font-size: 0.88rem;
+      }
+
+      .lobby-grid {
+        gap: 0.85rem;
+      }
+
+      .panel {
+        border-radius: 18px;
+        padding: 1rem;
+      }
+
+      .btn-row {
+        flex-direction: column;
+      }
+
+      .btn-row .btn {
+        width: 100%;
+      }
+
+      .game-hud {
+        gap: 0.45rem;
+        margin-bottom: 0.55rem;
+      }
+
+      .hud-pill {
+        padding: 0.32rem 0.68rem;
+        font-size: 0.8rem;
+      }
+
+      .timer-bar-track {
+        height: 8px;
+        margin-bottom: 0.65rem;
+      }
+
+      .question-stage {
+        gap: 0.65rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .stage-top-row {
+        gap: 0.65rem;
+      }
+
+      .circle-timer {
+        width: 58px;
+        height: 58px;
+      }
+
+      .circle-timer-text {
+        font-size: 1.2rem;
+      }
+
+      .question-card {
+        border-radius: 16px;
+        padding: 0.9rem 0.95rem;
+        min-block-size: 92px;
+      }
+
+      .question-text {
+        font-size: 1.05rem;
+        line-height: 1.3;
+      }
+
+      .answers-grid {
+        gap: 0.6rem;
+      }
+
+      .answers-grid.is-tf {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .ans-btn {
+        min-block-size: 64px;
+        padding: 0.7rem 0.85rem;
+        gap: 0.65rem;
+        border-radius: 14px;
+        font-size: 0.95rem;
+      }
+
+      .answers-grid.is-tf .ans-btn {
+        min-block-size: 104px;
+        flex-direction: column;
+        text-align: center;
+        gap: 0.4rem;
+        font-size: 1.15rem;
+      }
+
+      .ans-shape {
+        width: 34px;
+        height: 34px;
+        font-size: 1.05rem;
+        border-radius: 8px;
+      }
+
+      .feedback-banner {
+        margin-top: 0.75rem;
+        padding: 0.9rem 1rem;
+        border-radius: 16px;
+        gap: 0.75rem;
+      }
+
+      .btn-next {
+        width: 100%;
+      }
+
+      .podium-stage {
+        height: 120px;
+        margin: 0.85rem auto 1rem;
+      }
+
+      .results-actions .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-shapes" aria-hidden="true">
+    <div class="bg-shape bg-shape--circle"></div>
+    <div class="bg-shape bg-shape--diamond"></div>
+    <div class="bg-shape bg-shape--square"></div>
+  </div>
+
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Screen Reader Live Announcer -->
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge" aria-hidden="true">◆</span>
+      <span>Studyoot! <span style="font-weight:600; opacity:0.8; font-size:0.82em;">Exam Trainer</span></span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="btn-quit-quiz" class="pill-btn" hidden data-i18n="quitQuiz">
+        ← Volver al Lobby
+      </button>
+      <button type="button" id="btn-lang" class="pill-btn" aria-label="Switch language between Spanish and English">
+        <span aria-hidden="true">🌐</span>
+        <span id="lang-label">Idioma: ES</span>
+      </button>
+      <button type="button" id="btn-mute" class="pill-btn" aria-pressed="false" aria-label="Silenciar efectos de sonido">
+        <span id="mute-icon" aria-hidden="true">🔊</span>
+        <span id="mute-label">Sonido: ON</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ======================================================================
+         SCREEN 1: LOBBY & CONFIGURATION
+         ====================================================================== -->
+    <section id="screen-lobby" class="screen screen-enter" aria-labelledby="lobby-heading">
+      <div class="lobby-hero">
+        <h1 id="lobby-heading" data-i18n="lobbyHeading">Prepárate para tu examen tipo Kahoot!</h1>
+        <p id="lobby-sub" data-i18n-html="lobbySub">Juega al instante con el banco de repaso integrado o importa tu guía completa en <strong>.csv</strong> o <strong>.xlsx</strong> (formato Blooket / Kahoot).</p>
+      </div>
+
+      <div class="lobby-grid">
+        <!-- Left Panel: Question Bank & Importer -->
+        <div class="panel card-light">
+          <h2 class="panel-title" data-i18n="bankPanelTitle">📚 Banco de Preguntas</h2>
+
+          <div class="deck-card" aria-live="polite">
+            <div class="deck-header">
+              <span id="deck-title" class="deck-name">BHS 175 Final Exam Review (Q1–Q100)</span>
+              <span id="deck-count-badge" class="deck-badge">100 preguntas</span>
+            </div>
+            <p id="deck-meta" class="deck-meta">Guía completa de 100 preguntas (Weeks 1–11), opción múltiple y Verdadero/Falso.</p>
+          </div>
+
+          <div id="dropzone" class="dropzone">
+            <p class="dropzone-title" data-i18n="dropTitle">Importar archivo .CSV o .XLSX</p>
+            <p class="dropzone-sub" data-i18n-html="dropSub">Arrastra tu archivo aquí o selecciónalo. Compatible con plantilla Blooket/Kahoot (<code>Question Text, Answer 1..4, Time Limit (sec), Correct Answer(s)</code>).</p>
+
+            <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.json" class="visually-hidden">
+
+            <div class="btn-row">
+              <button type="button" id="btn-browse-file" class="btn btn-primary" data-i18n="btnBrowse">
+                📂 Subir .CSV / .XLSX
+              </button>
+              <button type="button" id="btn-download-template" class="btn btn-secondary" data-i18n="btnTemplate">
+                ⬇ Plantilla CSV
+              </button>
+              <button type="button" id="btn-reset-demo" class="btn btn-secondary" hidden data-i18n="btnReset">
+                ↺ Restaurar Demo
+              </button>
+            </div>
+          </div>
+
+          <div id="import-feedback" class="import-feedback" hidden role="status"></div>
+
+          <details class="template-help">
+            <summary data-i18n="helpSummary">Ver columnas aceptadas (Blooket / Kahoot / CSV)</summary>
+            <p style="margin:0.35rem 0 0;" data-i18n-html="helpDesc">El importador detecta automáticamente columnas en inglés o español, números de respuesta (<code>1</code>, <code>2</code>, <code>1,3</code>), letras (<code>A-D</code>) o texto exacto. Para Verdadero/Falso, deja vacías Answer 3 y Answer 4.</p>
+            <code>Question Text, Answer 1, Answer 2, Answer 3, Answer 4, Time Limit (sec), Correct Answer(s)</code>
+          </details>
+        </div>
+
+        <!-- Right Panel: Game Options -->
+        <div class="panel card-light">
+          <h2 class="panel-title" data-i18n="configPanelTitle">🎮 Configurar Partida</h2>
+
+          <fieldset class="config-group">
+            <legend class="config-label" data-i18n="modeLabel">Modo de estudio</legend>
+            <div class="segmented-grid">
+              <label class="choice-chip">
+                <input type="radio" name="study-mode" value="classic" checked>
+                <span data-i18n="modeClassic">⏱ Clásico</span>
+                <span class="choice-sub" data-i18n="modeClassicSub">20s · Más pts por rapidez</span>
+              </label>
+              <label class="choice-chip">
+                <input type="radio" name="study-mode" value="relaxed">
+                <span data-i18n="modeRelaxed">🧘 Sin Estrés</span>
+                <span class="choice-sub" data-i18n="modeRelaxedSub">Sin límite de tiempo</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="config-group">
+            <legend class="config-label" data-i18n="countLabel">Cantidad de preguntas</legend>
+            <div class="segmented-grid segmented-grid--4">
+              <label class="choice-chip">
+                <input type="radio" name="round-size" value="10" checked>
+                <span>10</span>
+              </label>
+              <label class="choice-chip">
+                <input type="radio" name="round-size" value="20">
+                <span>20</span>
+              </label>
+              <label class="choice-chip">
+                <input type="radio" name="round-size" value="50">
+                <span>50</span>
+              </label>
+              <label class="choice-chip">
+                <input type="radio" name="round-size" value="all">
+                <span data-i18n="countAll">Todas</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="config-group">
+            <legend class="config-label" data-i18n="orderLabel">Orden de las preguntas</legend>
+            <div class="segmented-grid">
+              <label class="choice-chip">
+                <input type="radio" name="question-order" value="random" checked>
+                <span data-i18n="orderRandom">🔀 Aleatorio</span>
+                <span class="choice-sub" data-i18n="orderRandomSub">Sin repetir preguntas</span>
+              </label>
+              <label class="choice-chip">
+                <input type="radio" name="question-order" value="sequential">
+                <span data-i18n="orderSeq">📋 Secuencial</span>
+                <span class="choice-sub" data-i18n="orderSeqSub">Orden original (1 → N)</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <button type="button" id="btn-start-quiz" class="btn btn-start" data-i18n="btnStart">
+            ▶ ¡Comenzar Quiz!
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SCREEN 2: GAMEPLAY
+         ====================================================================== -->
+    <section id="screen-game" class="screen screen-enter" hidden aria-label="Partida en curso">
+      <div class="game-hud">
+        <div class="hud-pill" id="hud-progress">Pregunta 1 / 10</div>
+
+        <div class="hud-center-stats">
+          <div class="hud-pill" id="hud-score">🏆 0 pts</div>
+          <div class="hud-pill streak-pill" id="hud-streak" hidden>🔥 Racha x2</div>
+        </div>
+
+        <div class="hud-pill" id="hud-mode-label">⏱ Clásico</div>
+      </div>
+
+      <div class="timer-bar-track" aria-hidden="true">
+        <div id="timer-bar-fill" class="timer-bar-fill"></div>
+      </div>
+
+      <div class="question-stage">
+        <div class="stage-top-row">
+          <div id="circle-timer" class="circle-timer" aria-label="Tiempo restante">
+            <svg viewBox="0 0 80 80" aria-hidden="true">
+              <circle class="circle-timer-bg" cx="40" cy="40" r="34"></circle>
+              <circle id="circle-timer-fg" class="circle-timer-fg" cx="40" cy="40" r="34"
+                stroke-dasharray="213.63" stroke-dashoffset="0"></circle>
+            </svg>
+            <span id="circle-timer-text" class="circle-timer-text">20</span>
+          </div>
+
+          <div class="question-card">
+            <span id="question-type-tag" class="question-type-tag">Opción Múltiple</span>
+            <h2 id="question-text" class="question-text">Cargando pregunta...</h2>
+          </div>
+        </div>
+      </div>
+
+      <div id="answers-grid" class="answers-grid" role="group" aria-label="Opciones de respuesta">
+        <button type="button" class="ans-btn ans-btn--red" data-index="0">
+          <span class="ans-shape" aria-hidden="true">▲</span>
+          <span class="ans-text">Opción 1</span>
+          <span class="ans-kbd" aria-hidden="true">1</span>
+          <span class="ans-status-badge" aria-hidden="true"></span>
+        </button>
+
+        <button type="button" class="ans-btn ans-btn--blue" data-index="1">
+          <span class="ans-shape" aria-hidden="true">◆</span>
+          <span class="ans-text">Opción 2</span>
+          <span class="ans-kbd" aria-hidden="true">2</span>
+          <span class="ans-status-badge" aria-hidden="true"></span>
+        </button>
+
+        <button type="button" class="ans-btn ans-btn--yellow" data-index="2">
+          <span class="ans-shape" aria-hidden="true">●</span>
+          <span class="ans-text">Opción 3</span>
+          <span class="ans-kbd" aria-hidden="true">3</span>
+          <span class="ans-status-badge" aria-hidden="true"></span>
+        </button>
+
+        <button type="button" class="ans-btn ans-btn--green" data-index="3">
+          <span class="ans-shape" aria-hidden="true">■</span>
+          <span class="ans-text">Opción 4</span>
+          <span class="ans-kbd" aria-hidden="true">4</span>
+          <span class="ans-status-badge" aria-hidden="true"></span>
+        </button>
+
+        <button type="button" class="ans-btn ans-btn--purple" data-index="4" hidden>
+          <span class="ans-shape" aria-hidden="true">★</span>
+          <span class="ans-text">Opción 5</span>
+          <span class="ans-kbd" aria-hidden="true">5</span>
+          <span class="ans-status-badge" aria-hidden="true"></span>
+        </button>
+
+        <button type="button" class="ans-btn ans-btn--teal" data-index="5" hidden>
+          <span class="ans-shape" aria-hidden="true">⬢</span>
+          <span class="ans-text">Opción 6</span>
+          <span class="ans-kbd" aria-hidden="true">6</span>
+          <span class="ans-status-badge" aria-hidden="true"></span>
+        </button>
+
+        <button type="button" class="ans-btn ans-btn--orange" data-index="6" hidden>
+          <span class="ans-shape" aria-hidden="true">▼</span>
+          <span class="ans-text">Opción 7</span>
+          <span class="ans-kbd" aria-hidden="true">7</span>
+          <span class="ans-status-badge" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div id="feedback-banner" class="feedback-banner" hidden role="status">
+        <div>
+          <div id="feedback-title" class="feedback-title">Correct!</div>
+          <p id="feedback-sub" class="feedback-sub">+850 pts (+100 bono de racha)</p>
+        </div>
+        <button type="button" id="btn-next-question" class="btn btn-next">
+          Siguiente Pregunta → <span style="opacity:0.65; font-size:0.82em;">[Enter]</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SCREEN 3: FINAL PODIUM & ANALYTICS
+         ====================================================================== -->
+    <section id="screen-results" class="screen screen-enter" hidden aria-labelledby="results-heading">
+      <div class="podium-card">
+        <h1 id="results-heading" style="font-size: clamp(1.6rem, 1.2rem + 1.5vw, 2.3rem); font-weight: 900;">
+          🎉 ¡Ronda Completada!
+        </h1>
+        <p id="results-subtitle" style="margin: 0.35rem 0 0; color: var(--text-muted); font-weight: 600;">
+          Excelente sesión de estudio.
+        </p>
+
+        <div class="podium-stage" aria-hidden="true">
+          <div class="podium-col">
+            <div class="podium-medal">🥈</div>
+            <div class="podium-bar podium-bar--2">2°</div>
+          </div>
+          <div class="podium-col">
+            <div class="podium-medal">🏆</div>
+            <div class="podium-bar podium-bar--1">
+              <span id="podium-score-label" style="font-size:0.78rem; text-transform:uppercase; opacity:0.85;" data-i18n="yourScore">Tu Score</span>
+              <span id="podium-score-mini" style="font-size:1.15rem;">0</span>
+            </div>
+          </div>
+          <div class="podium-col">
+            <div class="podium-medal">🥉</div>
+            <div class="podium-bar podium-bar--3">3°</div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div id="stat-total-score" class="stat-value">0</div>
+            <div class="stat-label" data-i18n="statTotalScore">Puntuación Total</div>
+          </div>
+          <div class="stat-box">
+            <div id="stat-accuracy" class="stat-value">0%</div>
+            <div class="stat-label" data-i18n="statAccuracy">Precisión</div>
+          </div>
+          <div class="stat-box">
+            <div id="stat-max-streak" class="stat-value">🔥 0</div>
+            <div class="stat-label" data-i18n="statMaxStreak">Racha Máxima</div>
+          </div>
+          <div class="stat-box">
+            <div id="stat-avg-time" class="stat-value">0.0s</div>
+            <div class="stat-label" data-i18n="statAvgTime">Tiempo Promedio</div>
+          </div>
+        </div>
+
+        <div class="results-actions">
+          <button type="button" id="btn-replay-errors" class="btn btn-review-errors" hidden>
+            🔥 Repasar Errores (0)
+          </button>
+          <button type="button" id="btn-export-errors" class="btn btn-secondary" hidden data-i18n="btnExportErrors">
+            ⬇ Exportar Errores a CSV
+          </button>
+          <button type="button" id="btn-play-again" class="btn btn-primary" data-i18n="btnPlayAgain">
+            🔄 Nueva Ronda
+          </button>
+          <button type="button" id="btn-back-lobby" class="btn btn-secondary" data-i18n="btnBackLobby">
+            ⚙ Cambiar Configuración
+          </button>
+        </div>
+      </div>
+
+      <div class="review-panel card-light">
+        <div class="review-toolbar">
+          <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--bg-deep);" data-i18n="reviewHeading">
+            📝 Revisión Detallada
+          </h2>
+          <div class="filter-tabs" role="group" aria-label="Filtrar preguntas revisadas">
+            <button type="button" class="filter-tab" data-filter="all" aria-pressed="true" data-i18n="filterAll">Todas</button>
+            <button type="button" class="filter-tab" data-filter="wrong" aria-pressed="false" data-i18n="filterWrong">Solo errores</button>
+          </div>
+        </div>
+        <ul id="review-list" class="review-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ========================================================================
+         1. PRE-LOADED OFFICIAL QUESTION BANK (BHS 175 Final Exam Review, Q1-100)
+         ======================================================================== */
+      const DEFAULT_BANK_NAME = 'BHS 175 Final Exam Review (Q1–Q100)';
+      const DEFAULT_QUESTIONS = [
+        // Week 1: The Historical Roots of Trauma
+        {
+          meta: 'Q1 · Week 1',
+          question: 'Throughout human history, hysteria was believed to be caused by',
+          answers: [
+            'Substance being retained in the uterus',
+            'A wandering uterus',
+            'Sexual deprivation',
+            'All of the above',
+            'Unbearable emotions stemming from psychological trauma'
+          ],
+          correctIndices: [3],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q2 · Week 1',
+          question: 'Who proposed that the symptoms of hysteria were caused by perverted acts of childhood sexual abuse, but later recanted?',
+          answers: [
+            'Jean-Martin Charcot',
+            'Paul Briquet',
+            'Sigmund Freud',
+            'Pierre Janet'
+          ],
+          correctIndices: [2],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q3 · Week 1',
+          question: 'From World War I to Vietnam, soldiers who exhibited trauma-induced symptoms were considered psychologically ill or predisposed to be mentally ill, even weak and cowardly, by mental health professionals.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        // Week 2: The Physiology of Stress
+        {
+          meta: 'Q4 · Week 2',
+          question: "The sympathetic nervous system manages the body's ________.",
+          answers: [
+            'Circulatory system',
+            'Energy and survival systems',
+            'Respiratory system',
+            'Digestive system'
+          ],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q5 · Week 2',
+          question: 'The Sympathetic-Adrenomedullary System is built to deal with what type of stressors?',
+          answers: ['Immediate', 'Prolonged', 'Chronic', 'None of the above'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q6 · Week 2',
+          question: 'The Hypothalamic-Pituitary-Adrenal System is built to deal with what type of stressors?',
+          answers: ['Immediate', 'Prolonged', 'Acute', 'None of the above'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q7 · Week 2',
+          question: 'We can learn to stimulate the vagus nerve and slow our heart rate through breathwork and other techniques linked to resiliency and physiological health.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q8 · Week 2',
+          question: 'The sympathetic nervous system prepares or supplies the body with energy for ______ and ______.',
+          answers: ['Fight or flight', 'Recovery and healing', 'Flight or shut down'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q9 · Week 2',
+          question: "Which component of the body's alarm system has a low road pathway to quickly activate the body's stress and defense systems?",
+          answers: [
+            'Reticular activating system',
+            'Periaqueductal gray',
+            'Amygdala',
+            'Hippocampus',
+            'Dorsal vagal system'
+          ],
+          correctIndices: [2],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q10 · Week 2',
+          question: 'The shut-down process is part of what system in the body?',
+          answers: [
+            'Dorsal vagal system',
+            'Sympathetic nervous system',
+            'Amygdala',
+            'Hippocampus',
+            'Ventral vagal system'
+          ],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        // Week 3: Decoding and Redefining Psychological Trauma
+        {
+          meta: 'Q11 · Week 3',
+          question: 'Trauma-induced symptoms only occur if someone experiences a traumatic event firsthand.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q12 · Week 3',
+          question: 'What is the meaning of the concept traumagenesis?',
+          answers: [
+            'The criteria for diagnosing PTSD',
+            'The etiology or cause of trauma',
+            'The function of the parasympathetic nervous system',
+            'How to treat trauma survivors',
+            'None of the above'
+          ],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q13 · Week 3',
+          question: 'Trauma refers to an event that causes psychological harm.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q14 · Week 3',
+          question: 'Traumatic stress has the potential to rewrite the neurocircuitry in the nervous system.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q15 · Week 3',
+          question: 'Trauma-informed professionals view trauma-induced symptomatic behaviors caused by disease, disorder, or intentionality.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q16 · Week 3',
+          question: 'If someone personally experienced a traumatic event, what classification would it be?',
+          answers: [
+            'Primary traumatic stress',
+            'Systemic traumatic stress',
+            'Secondary traumatic stress',
+            'Emotional contagion',
+            'Epigenetic trauma'
+          ],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q17 · Week 3',
+          question: "If someone heard about a friend's traumatic experience, what classification would it be?",
+          answers: [
+            'Primary traumatic stress',
+            'Systemic traumatic stress',
+            'Secondary traumatic stress',
+            'Emotional contagion',
+            'Epigenetic trauma'
+          ],
+          correctIndices: [2],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q18 · Week 3',
+          question: 'Emotional contagion occurs through a process known as somatic empathy.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q19 · Week 3',
+          question: '________ is passed on to future generations?',
+          answers: [
+            'Primary traumatic stress',
+            'Secondary traumatic stress',
+            'Environmental traumatic stress',
+            'Epigenetic trauma'
+          ],
+          correctIndices: [3],
+          timeLimit: 20
+        },
+        // Week 4: The Neurobiology of Trauma
+        {
+          meta: 'Q20 · Week 4',
+          question: 'When exposed to traumatic stress, why does the body shut down its health-sustaining systems?',
+          answers: [
+            'To create trauma-induced injuries',
+            'To prevent trauma-induced injuries',
+            'To divert energy to self-preservation systems for survival',
+            'To restore balance (homeostasis) in the body',
+            'None of the above'
+          ],
+          correctIndices: [2],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q21 · Week 4',
+          question: 'Neurochemical-peptide-hormonal cocktail mixes produced when exposed to traumatic stress can create structural and functional changes in the nervous system.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q22 · Week 4',
+          question: 'Errors in memory can be activated by environmental triggers that resemble past traumatic experiences.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q23 · Week 4',
+          question: "Strengthening the body's security system can improve reaction time but decrease your level of tolerance.",
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q24 · Week 4',
+          question: 'Which neural network system focuses on what is relevant to our safety?',
+          answers: [
+            'Default-mode network',
+            'Salience network',
+            'Central executive functioning network system',
+            'Periaqueductal gray'
+          ],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q25 · Week 4',
+          question: 'The ________ is area of the brain that recognizes the consequence of our actions.',
+          answers: [
+            'Orbital prefrontal cortex',
+            'Dorsolateral prefrontal cortex',
+            'Anterior cingulate cortex',
+            'Hippocampus',
+            'Amygdala'
+          ],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q26 · Week 4',
+          question: 'The ________ is an area of the brain that gives us a sense of time.',
+          answers: [
+            'Orbital prefrontal cortex',
+            'Hippocampus',
+            'Anterior cingulate cortex',
+            'Dorsolateral prefrontal cortex',
+            'Amygdala'
+          ],
+          correctIndices: [3],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q27 · Week 4',
+          question: "What system forms part of the body's social engagement system?",
+          answers: [
+            'Ventral vagal',
+            'Dorsal vagal system',
+            'Sympathetic Nervous system',
+            'Amygdala',
+            'Periaqueductal gray'
+          ],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q28 · Week 4',
+          question: 'The scientific work of psychiatry places a strong emphasis on cultivating good mental health.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        // Week 5: Trauma and Stress-Related Psychiatric Disorders
+        {
+          meta: 'Q29 · Week 5',
+          question: 'The clustered symptoms called constriction were split into which two categories?',
+          answers: [
+            'Avoidance & intrusion',
+            'Intrusion & numbing',
+            'Numbing and avoidance',
+            'Avoidance & intrusion',
+            'None of the above'
+          ],
+          correctIndices: [2],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q30 · Week 5',
+          question: 'The trauma-induced symptoms of hyperarousal can include recurring thoughts, emotions, dreams, and actions.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q31 · Week 5',
+          question: 'Which cluster of trauma-induced symptoms causes someone to evade sounds or smells associated with the traumatic event?',
+          answers: [
+            'Hyperarousal',
+            'Intrusion',
+            'Numbing',
+            'Avoidance',
+            'Secondary traumatic stress'
+          ],
+          correctIndices: [3],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q32 · Week 5',
+          question: 'Which cluster of trauma-induced symptoms includes flashbacks common in PTSD?',
+          answers: [
+            'Hyperarousal',
+            'Intrusion',
+            'Numbing',
+            'Avoidance',
+            'Secondary traumatic stress'
+          ],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        // Week 6: Contemporary Treatments for Trauma
+        {
+          meta: 'Q33 · Week 6',
+          question: 'Traumatic stress injury is an official diagnosis recently accepted in the DSM-5.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q34 · Week 6',
+          question: 'The work of ________ influenced the development of exposure therapy.',
+          answers: ['Charcot', 'Janet', 'Wolpe', 'Freud', 'None of the above'],
+          correctIndices: [2],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q35 · Week 6',
+          question: '________ developed the tri-phasic model.',
+          answers: ['Charcot', 'Janet', 'Wolpe', 'Herman', 'Freud'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q36 · Week 6',
+          question: 'The Veteran Administration/Department of Defense recommends trauma-focused cognitive behavioral therapy for the treatment of soldiers with PTSD.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q37 · Week 6',
+          question: '________ developed the eye movement desensitization and reprocessing.',
+          answers: ['Shapiro', 'Wolpe', 'Herman', 'Freud'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q38 · Week 6',
+          question: 'Because eye movement dissemination is an effective treatment of traumatic stress, it does not require self-regulation skills.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q39 · Week 6',
+          question: 'Which trauma-based model has the strongest research support for the treatment of traumatized children?',
+          answers: ['EMDR', 'TF-CBT', 'NET', 'PE', 'CPT'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q40 · Week 6',
+          question: 'CBT models of treatment for PTSD focus on changing unhelpful behaviors or thoughts.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q41 · Week 6',
+          question: 'Because trauma-focused cognitive behavioral therapy is an effective treatment of traumatic stress, it does not require self-regulation skills.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        // Week 7: The Salutogenic Approach to Working with Trauma Survivors
+        {
+          meta: 'Q42 · Week 7',
+          question: 'The salutogenic approach to recovery has the same perspective on trauma as the DSM-5.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q43 · Week 7',
+          question: 'According to Antonovsky, coherence refers to a world that is understandable, ________, and meaningful.',
+          answers: ['Predictable', 'Manageable', 'Comprehensible', 'Compassionate'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q44 · Week 7',
+          question: 'When our lives have emotional meaning, this represents what aspect of coherence?',
+          answers: [
+            'Understandable (comprehensibility)',
+            'Manageable (manageability)',
+            'Tolerable (manageable)',
+            'Meaningful (meaningfulness)'
+          ],
+          correctIndices: [3],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q45 · Week 7',
+          question: "From a salutogenic perspective, we need to focus on people's stories of competency.",
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q46 · Week 7',
+          question: 'Traditional approaches to treating trauma use a "fix it mentality" where they focus on acute pathology, solving an immediate problem.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q47 · Week 7',
+          question: 'The DSM-5 uses a salutogenic perspective when classifying the various types of trauma.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q48 · Week 7',
+          question: 'As a trauma-informed professional, your role is to help people develop an inner resource to move through the recovery and healing process.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        // Week 8: The Pillars of Trauma-Informed Care
+        {
+          meta: 'Q49 · Week 8',
+          question: 'To transmit hope (positive expectancy) to those you are helping, you first need to',
+          answers: [
+            'Believe people are capable of recovery.',
+            'Create a safe place.',
+            'Build trust and reliability.',
+            'None of the above'
+          ],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q50 · Week 8',
+          question: 'One way to create a safe environment is to describe the therapeutic process in detail.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q51 · Week 8',
+          question: 'One practical way to display trustworthiness and transparency is the belief that the patient/client can and will improve.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q52 · Week 8',
+          question: 'Based on trauma-informed practices, it is never ethical to self-disclose.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q53 · Week 8',
+          question: 'Based on trauma-informed principles, the therapist must work together with the client/patient since the patient/client is the expert on what is needed to reach recovery and healing.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q54 · Week 8',
+          question: 'The sixth principle of trauma-informed care represents empowerment, voice, and choice.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q55 · Week 8',
+          question: 'Which of the six principles of trauma-informed care contradicts a hierarchical structure where the professional knows best?',
+          answers: [
+            'Safety',
+            'Trustworthiness and transparency',
+            'Peer support and mutual self-help',
+            'Collaboration and mutuality',
+            'Empowerment, voice, and choice',
+            'Sensitivity to cultural, historical, and gender issues'
+          ],
+          correctIndices: [3],
+          timeLimit: 20
+        },
+        // Week 9: Enhancing Recovery with Stabilization and Safety
+        {
+          meta: 'Q56 · Week 9',
+          question: 'Trauma-informed professionals help survivors overcome challenging behaviors.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q57 · Week 9',
+          question: 'The first task in creating stability is ______.',
+          answers: [
+            'Teach patient/clients relaxation skills (self-regulation)',
+            'Creating an environment of safety',
+            'Helping the survivor regulate in your presence',
+            'Helping the survivor regulate without your presence'
+          ],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q58 · Week 9',
+          question: 'In the practice of mindfulness, you should never think or worry about the past.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q59 · Week 9',
+          question: 'Trust is really about predictability.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q60 · Week 9',
+          question: 'Grounding techniques are a form of deep relaxation used to self-regulate.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q61 · Week 9',
+          question: 'Your style of communication can activate or deactivate the security defense system of the other person (receiver).',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q62 · Week 9',
+          question: 'What is the antidote for defensiveness?',
+          answers: [
+            'Gentle startups',
+            'Accepting full or partial responsibility',
+            'Cultivating respect and appreciation',
+            'Psychological self-soothing',
+            'None of the above'
+          ],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q63 · Week 9',
+          question: 'The inhaling process during breathing exercises causes the body to relax.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q64 · Week 9',
+          question: "If you don't teach survivors to self-regulate outside of your presence, you can hinder the recovery and healing process by creating dependency.",
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q65 · Week 9',
+          question: 'What is the second step required to express our needs using a gentle startup?',
+          answers: [
+            'Use "I" statement to express emotions',
+            'Use assertive communication',
+            'Describe the situation without blaming',
+            'State a reasonable and positive need',
+            'Use positive constructive communication'
+          ],
+          correctIndices: [2],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q66 · Week 9',
+          question: 'Structured and unstructured treatments produce consistent results, but unstructured models enhance predictability and reliability.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        // Week 10: Trauma-Focused Recovery and Wellness Therapy
+        {
+          meta: 'Q67 · Week 10',
+          question: 'In what phase does the coaching of in-session self-regulation begin?',
+          answers: [
+            'Psychoeducation and Self-Regulation',
+            'Integration and Desensitization',
+            'Personal Growth, Resilience, and Well-Being',
+            'Preparation and Relationship Building'
+          ],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q68 · Week 10',
+          question: 'In what phase does coaching of in-session self-regulation paired with low to mild adverse stimulus begin?',
+          answers: [
+            'Preparation and Relationship Building',
+            'Psychoeducation and Self-Regulation',
+            'Integration and Desensitization',
+            'Personal Growth, Resilience, and Well-Being'
+          ],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q69 · Week 10',
+          question: 'What part of the salutogenic trauma treatment structure explains the beginning, middle, and end of services delivery to the patient/client?',
+          answers: [
+            'Personal Growth, Resilience, and Well-Being',
+            'Psychoeducation and self-regulation',
+            'Preparation and relationship-building',
+            'Integration and desensitization',
+            'Informed Treatment Process'
+          ],
+          correctIndices: [4],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q70 · Week 10',
+          question: 'Phase One of the salutogenic trauma treatment structure provides transparency and predictability.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q71 · Week 10',
+          question: 'Not only is it awkward but ineffective for the professional to practice self-regulation skills while in a therapeutic session.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q72 · Week 10',
+          question: '"Inside danger" represents the rational realization of real environmental threats that activate the body\'s security systems.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q73 · Week 10',
+          question: 'Before moving into Phase Two of trauma treatment, it is important that the client can distinguish between "am safe" and "feel safe."',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q74 · Week 10',
+          question: 'In what phase does exposure (confronting and narrating traumatic memories) while self-regulating begin?',
+          answers: [
+            'Preparation and Relationship Building',
+            'Psychoeducation and Self-Regulation',
+            'Integration and Desensitization',
+            'Personal Growth, Resilience, and Well-Being'
+          ],
+          correctIndices: [2],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q75 · Week 10',
+          question: 'What most accurately describes the main finding of the Adverse Childhood Experience study?',
+          answers: [
+            'Childhood trauma is common',
+            'Childhood trauma is not common',
+            'Connection between trauma and poor health',
+            'Scaled level of adversity for each traumatic experience',
+            'None of the above'
+          ],
+          correctIndices: [2],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q76 · Week 10',
+          question: 'What is required to successfully integrate traumatic memory?',
+          answers: [
+            'Tell and process your trauma story to a licensed mental health professional',
+            'Revisit your trauma by retelling your story over and over',
+            'Practice gratitude',
+            'Tell and process your trauma story in a mindful and relaxed state',
+            'None of the above'
+          ],
+          correctIndices: [3],
+          timeLimit: 20
+        },
+        // Week 11 & Additional Review Questions (Questions 77-100)
+        {
+          meta: 'Q77 · Week 11',
+          question: 'Your colleague saw a client/patient leaving your office, and he was curious to know what brought the person in for services. However, even though you both work for the same organization, you inform him that you cannot provide any information on the client/patient since your colleague is not part of the treatment plan. Which ethical standard are you applying?',
+          answers: [
+            'Confidentiality',
+            'Duty to warn',
+            'Mandated reporting',
+            'Beneficence and non-maleficence'
+          ],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q78 · Week 11',
+          question: 'Suppose a highly qualified and licensed professional is an expert at treating trauma. In this case, there is no need to develop good ethical standards, since his qualifications will prevent harm to these patients/clients.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q79 · Week 11',
+          question: 'You are seeing a 15-year-old boy who, in confidence, tells you that his local gang will be doing a "drive-by-shooting" tonight. They selected a house where his childhood friend and family live because the childhood friend refused to join the gang. Your patient/client further states that he will be required to fire the gun at the house to prove his loyalty. He asks you not to say anything because the gang will retaliate against him and his family. What ethical standard dictates your next course of action?',
+          answers: [
+            'Confidentiality',
+            'Duty to warn',
+            'Mandated reporting',
+            'Beneficence and non-maleficence',
+            'Scope of practice',
+            'Professional boundaries',
+            'Compassion'
+          ],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q80 · Week 11',
+          question: 'While providing treatment to a 10-year-old boy, he tells you how his dad comes home drunk and upset. On various occasions, the dad will turn on the chainsaw, have your patient/client strip naked, and nick your patient/client on the back to teach him to be brave and overcome fear. What ethical standard dictates your next course of action?',
+          answers: [
+            'Confidentiality',
+            'Duty to warn',
+            'Mandated reporting',
+            'Beneficence and non-maleficence',
+            'Scope of practice',
+            'Professional boundaries',
+            'Compassion'
+          ],
+          correctIndices: [2],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q81 · Week 11',
+          question: 'The maxim "first, do no harm" is related to which ethical principle?',
+          answers: [
+            'Confidentiality',
+            'Duty to warn',
+            'Mandated reporting',
+            'Beneficence and non-maleficence',
+            'Scope of practice',
+            'Professional boundaries',
+            'Compassion'
+          ],
+          correctIndices: [3],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q82 · Week 11',
+          question: 'Although your license qualifies you to provide trauma treatment, you have never been trained in trauma-informed care or studied any trauma-sensitive treatments to achieve competency. Refusing to practice without proper supervision is an example of putting into practice which ethical standard?',
+          answers: [
+            'Confidentiality',
+            'Duty to warn',
+            'Mandated reporting',
+            'Beneficence and non-maleficence',
+            'Scope of practice',
+            'Professional boundaries',
+            'Compassion'
+          ],
+          correctIndices: [4],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q83 · Week 11',
+          question: 'What ethical principle focuses on the appropriate or inappropriate interpersonal dynamics of a professional-patient/client relationship?',
+          answers: [
+            'Confidentiality',
+            'Duty to warn',
+            'Mandated reporting',
+            'Beneficence and non-maleficence',
+            'Scope of practice',
+            'Professional boundaries',
+            'Compassion'
+          ],
+          correctIndices: [5],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q84 · Week 11',
+          question: 'While working as a mental health professional, your client mentions that his doctor found a vitamin D deficiency. Since you are a distributor for a natural supplement company, you inform your patient that you can give him a discount on vitamins. Which ethical principle are you violating?',
+          answers: [
+            'Confidentiality',
+            'Duty to warn',
+            'Mandated reporting',
+            'Beneficence and non-maleficence',
+            'Scope of practice',
+            'Professional boundaries',
+            'Compassion'
+          ],
+          correctIndices: [4],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q85 · Week 11',
+          question: 'While working as a mental health professional, your client mentions that his doctor found a vitamin D deficiency. Since you are a distributor for a natural supplement company, you inform your patient that you can give him a discount on vitamins. Which ethical principle are you violating?',
+          answers: [
+            'Confidentiality',
+            'Duty to warn',
+            'Mandated reporting',
+            'Beneficence and non-maleficence',
+            'Scope of practice',
+            'Professional boundaries',
+            'Compassion'
+          ],
+          correctIndices: [4],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q86 · Week 11',
+          question: 'As a result of our empathizing capacity, our health is at risk.',
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q87 · Week 11',
+          question: 'Empathy is a psychological phenomenon and involves what other types of elements?',
+          answers: ['Cardiovascular', 'Somatic', 'Spiritual', 'Intrapersonal'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q88 · Week 11',
+          question: 'Although the phenomenon of empathy is still not fully understood, what discovery seems to be the most plausible explanation of empathy?',
+          answers: ['Caring theory', 'Mind theory', 'Empathetic neurons', 'Mirror neurons'],
+          correctIndices: [3],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q89 · Week 11',
+          question: 'Which acute self-regulation skill focuses on scanning the body for tensed muscles and intentionally relaxing them?',
+          answers: [
+            'Diaphragmatic breathing',
+            'Extended exhalation',
+            'Mindfulness walks',
+            "Lion's breath",
+            'Body scan (wet noodle)'
+          ],
+          correctIndices: [4],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q90 · Week 11',
+          question: 'How many areas of resilience and well-being does the PERT program teach?',
+          answers: ['1', '2', '3', '4', '5', '6', '10'],
+          correctIndices: [5],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q91 · Week 11',
+          question: 'Empathy is purely a psychological phenomenon.',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q92 · Week 11',
+          question: "If you start to mimic your patient/client's shallow or rapid breathing, what system in your body becomes activated?",
+          answers: [
+            'Parasympathetic nervous system',
+            'Dorsal vagus nerve',
+            'Sympathetic nervous system',
+            'Ventral vagal system',
+            'None of the above'
+          ],
+          correctIndices: [2],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q93 · Week 11',
+          question: "If you start to mimic your patient/clients' sad frown, what system in your body becomes activated?",
+          answers: [
+            'Parasympathetic nervous system',
+            'Dorsal vagus nerve',
+            'Sympathetic nervous system',
+            'Ventral vagal system',
+            'None of the above'
+          ],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q94 · Week 11',
+          question: "If you notice your nervous system is being hacked by your patients'/clients' emotional state of depression, one desynchronizing skill you can practice is _______________",
+          answers: [
+            'Mimic their facial expressions to show you care',
+            'Slouch and lean into the conversation',
+            'Slow down your breathing',
+            'Sit up straight',
+            'None of the above'
+          ],
+          correctIndices: [3],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q95 · Week 11',
+          question: "Good self-care of your nervous system requires practicing skills in-vivo (while in the presence of your patient/clients) to prevent your nervous system from being hijacked by someone else's emotions.",
+          answers: ['True', 'False'],
+          correctIndices: [0],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q96 · Week 11',
+          question: "_______________ is the brain's unconscious process of scanning the environment for clues of safety or danger.",
+          answers: ['Interoception', 'Cognitive evaluation', 'Neuroception', 'Hypervigilance'],
+          correctIndices: [2],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q97 · Week 11',
+          question: "_______________ functions as the ignition system that activates the body's security system",
+          answers: [
+            'Reticular activating system',
+            'Periaqueductal gray',
+            'Amygdala',
+            'Hippocampus',
+            'Dorsal vagal system'
+          ],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q98 · Week 11',
+          question: "What causes the body's alarm system to become hypersensitive long after the traumatic event?",
+          answers: [
+            'Traumagenesis',
+            'Structural and functional change in the circulatory system',
+            'Cognitive perception of fear',
+            'Accelerated heartbeat',
+            'Structural and functional changes in the brain'
+          ],
+          correctIndices: [4],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q99 · Week 11',
+          question: 'An inescapable shock of trauma can cause the thalamus to oscillate in union with the outer cortex to interrupt the integration process',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        },
+        {
+          meta: 'Q100 · Week 11',
+          question: 'If you are a skilled professional, you can start the exposure process before the patients/client builds the skill of mindfulness and self-regulation',
+          answers: ['True', 'False'],
+          correctIndices: [1],
+          timeLimit: 20
+        }
+      ];
+
+      /* ========================================================================
+         2. APPLICATION STATE & STORAGE
+         ======================================================================== */
+      const STORAGE_KEY_BANK = 'studyoot_custom_bank_v2';
+      const STORAGE_KEY_MUTE = 'studyoot_muted_v1';
+      const STORAGE_KEY_LANG = 'studyoot_lang_v1';
+
+      const I18N = {
+        es: {
+          quitQuiz: '← Volver al Lobby',
+          langBtn: 'Idioma: ES',
+          soundOn: 'Sonido: ON',
+          soundOff: 'Silenciado',
+          muteAriaOn: 'Silenciar efectos de sonido',
+          muteAriaOff: 'Activar efectos de sonido',
+          lobbyHeading: 'Prepárate para tu examen tipo Kahoot!',
+          lobbySub: 'Juega al instante con el banco de repaso integrado o importa tu guía completa en <strong>.csv</strong> o <strong>.xlsx</strong> (formato Blooket / Kahoot).',
+          bankPanelTitle: '📚 Banco de Preguntas',
+          deckCount: (n) => `${n} preguntas`,
+          deckMetaDefault: 'Guía completa de 100 preguntas (Weeks 1–11), opción múltiple y Verdadero/Falso.',
+          deckMetaCustom: 'Banco personalizado cargado y guardado en este navegador.',
+          dropTitle: 'Importar archivo .CSV o .XLSX',
+          dropSub: 'Arrastra tu archivo aquí o selecciónalo. Compatible con plantilla Blooket/Kahoot (<code>Question Text, Answer 1..4, Time Limit (sec), Correct Answer(s)</code>).',
+          btnBrowse: '📂 Subir .CSV / .XLSX',
+          btnTemplate: '⬇ Plantilla CSV',
+          btnReset: '↺ Restaurar Demo',
+          helpSummary: 'Ver columnas aceptadas (Blooket / Kahoot / CSV)',
+          helpDesc: 'El importador detecta automáticamente columnas en inglés o español, números de respuesta (<code>1</code>, <code>2</code>, <code>1,3</code>), letras (<code>A-D</code>) o texto exacto. Para Verdadero/Falso, deja vacías Answer 3 y Answer 4.',
+          configPanelTitle: '🎮 Configurar Partida',
+          modeLabel: 'Modo de estudio',
+          modeClassic: '⏱ Clásico',
+          modeClassicSub: '20s · Más pts por rapidez',
+          modeRelaxed: '🧘 Sin Estrés',
+          modeRelaxedSub: 'Sin límite de tiempo',
+          countLabel: 'Cantidad de preguntas',
+          countAll: 'Todas',
+          orderLabel: 'Orden de las preguntas',
+          orderRandom: '🔀 Aleatorio',
+          orderRandomSub: 'Sin repetir preguntas',
+          orderSeq: '📋 Secuencial',
+          orderSeqSub: 'Orden original (1 → N)',
+          btnStart: '▶ ¡Comenzar Quiz!',
+          titleLobby: 'Studyoot! — Lobby de Estudio',
+          titleGame: 'Jugando — Studyoot!',
+          titleResults: 'Resultados y Puntuación — Studyoot!',
+          progress: (i, total) => `Pregunta ${i} / ${total}`,
+          streak: (s) => `🔥 Racha x${s}`,
+          modeErrorReview: '🔥 Repaso de Errores',
+          typeTF: 'Verdadero / Falso',
+          typeMC: 'Opción Múltiple',
+          optionAria: (i, txt) => `Opción ${i}: ${txt}`,
+          correctTitle: '✅ Correct!',
+          bonusTxt: (b) => ` (+${b} bono racha 🔥)`,
+          timeoutTitle: '⏰ Incorrect! (Se acabó el tiempo)',
+          incorrectTitle: '❌ Incorrect!',
+          correctAnswerIs: (txt) => `Respuesta correcta: ${txt}`,
+          nextQuestion: 'Siguiente Pregunta →',
+          seePodium: 'Ver Podio y Resultados 🏆',
+          yourScore: 'Tu Score',
+          statTotalScore: 'Puntuación Total',
+          statAccuracy: 'Precisión',
+          statMaxStreak: 'Racha Máxima',
+          statAvgTime: 'Tiempo Promedio',
+          resPerfectTitle: '🏆 ¡Puntuación Perfecta!',
+          resPerfectSub: (t) => `Dominaste las ${t} preguntas sin un solo error.`,
+          resGreatTitle: '🎉 ¡Excelente Trabajo!',
+          resGreatSub: (c, t) => `Respondiste correctamente ${c} de ${t} preguntas.`,
+          resGoodTitle: '📚 ¡Buena Sesión de Repaso!',
+          resGoodSub: (c, t) => `Acertaste ${c} de ${t}. Usa el repaso de errores para dominar las restantes.`,
+          replayErrors: (n) => `🔥 Repasar Errores (${n})`,
+          btnExportErrors: '⬇ Exportar Errores a CSV',
+          btnPlayAgain: '🔄 Nueva Ronda',
+          btnBackLobby: '⚙ Cambiar Configuración',
+          reviewHeading: '📝 Revisión Detallada',
+          filterAll: 'Todas',
+          filterWrong: 'Solo errores',
+          noErrors: '¡No hubo errores en esta ronda!',
+          timeoutLabel: '⏰ Sin respuesta (tiempo agotado)',
+          reviewMeta: (num, sec, pts) => `Pregunta #${num} · ${sec}s · +${pts} pts`,
+          statusOk: '✓ Correcta',
+          statusErr: '✕ Incorrecta',
+          yourChoice: 'Tu elección:',
+          correctLabel: 'Correcta:',
+          demoRestored: '↺ Banco oficial BHS 175 restaurado.',
+          importedOk: (n, file) => `✅ ¡Importadas ${n} preguntas desde "${file}"!`
+        },
+        en: {
+          quitQuiz: '← Back to Lobby',
+          langBtn: 'Language: EN',
+          soundOn: 'Sound: ON',
+          soundOff: 'Muted',
+          muteAriaOn: 'Mute sound effects',
+          muteAriaOff: 'Unmute sound effects',
+          lobbyHeading: 'Get ready for your Kahoot-style exam!',
+          lobbySub: 'Play right away with the built-in study bank or import your full guide in <strong>.csv</strong> or <strong>.xlsx</strong> (Blooket / Kahoot format).',
+          bankPanelTitle: '📚 Question Bank',
+          deckCount: (n) => `${n} questions`,
+          deckMetaDefault: 'Complete 100-question study guide (Weeks 1–11), multiple choice and True/False.',
+          deckMetaCustom: 'Custom question bank loaded and saved in this browser.',
+          dropTitle: 'Import .CSV or .XLSX file',
+          dropSub: 'Drag & drop your file here or browse. Compatible with Blooket/Kahoot template (<code>Question Text, Answer 1..4, Time Limit (sec), Correct Answer(s)</code>).',
+          btnBrowse: '📂 Upload .CSV / .XLSX',
+          btnTemplate: '⬇ CSV Template',
+          btnReset: '↺ Restore Demo',
+          helpSummary: 'View accepted columns (Blooket / Kahoot / CSV)',
+          helpDesc: 'The importer auto-detects English or Spanish headers, answer numbers (<code>1</code>, <code>2</code>, <code>1,3</code>), letters (<code>A-D</code>), or exact text. For True/False, leave Answer 3 and Answer 4 empty.',
+          configPanelTitle: '🎮 Game Setup',
+          modeLabel: 'Study mode',
+          modeClassic: '⏱ Classic',
+          modeClassicSub: '20s · More pts for speed',
+          modeRelaxed: '🧘 Stress-Free',
+          modeRelaxedSub: 'No time limit',
+          countLabel: 'Number of questions',
+          countAll: 'All',
+          orderLabel: 'Question order',
+          orderRandom: '🔀 Random',
+          orderRandomSub: 'No repeats',
+          orderSeq: '📋 Sequential',
+          orderSeqSub: 'Original order (1 → N)',
+          btnStart: '▶ Start Quiz!',
+          titleLobby: 'Studyoot! — Study Lobby',
+          titleGame: 'Playing — Studyoot!',
+          titleResults: 'Results & Score — Studyoot!',
+          progress: (i, total) => `Question ${i} / ${total}`,
+          streak: (s) => `🔥 Streak x${s}`,
+          modeErrorReview: '🔥 Missed Questions',
+          typeTF: 'True / False',
+          typeMC: 'Multiple Choice',
+          optionAria: (i, txt) => `Option ${i}: ${txt}`,
+          correctTitle: '✅ Correct!',
+          bonusTxt: (b) => ` (+${b} streak bonus 🔥)`,
+          timeoutTitle: "⏰ Incorrect! (Time's Up!)",
+          incorrectTitle: '❌ Incorrect!',
+          correctAnswerIs: (txt) => `Correct answer: ${txt}`,
+          nextQuestion: 'Next Question →',
+          seePodium: 'View Podium & Results 🏆',
+          yourScore: 'Your Score',
+          statTotalScore: 'Total Score',
+          statAccuracy: 'Accuracy',
+          statMaxStreak: 'Best Streak',
+          statAvgTime: 'Avg. Time',
+          resPerfectTitle: '🏆 Perfect Score!',
+          resPerfectSub: (t) => `You mastered all ${t} questions without a single miss.`,
+          resGreatTitle: '🎉 Great Job!',
+          resGreatSub: (c, t) => `You answered ${c} out of ${t} questions correctly.`,
+          resGoodTitle: '📚 Solid Study Session!',
+          resGoodSub: (c, t) => `You got ${c} out of ${t} right. Use Missed Questions mode to master the rest.`,
+          replayErrors: (n) => `🔥 Review Missed (${n})`,
+          btnExportErrors: '⬇ Export Missed to CSV',
+          btnPlayAgain: '🔄 New Round',
+          btnBackLobby: '⚙ Change Settings',
+          reviewHeading: '📝 Detailed Review',
+          filterAll: 'All',
+          filterWrong: 'Missed only',
+          noErrors: 'No missed questions in this round!',
+          timeoutLabel: '⏰ No answer (time expired)',
+          reviewMeta: (num, sec, pts) => `Question #${num} · ${sec}s · +${pts} pts`,
+          statusOk: '✓ Correct',
+          statusErr: '✕ Incorrect',
+          yourChoice: 'Your choice:',
+          correctLabel: 'Correct:',
+          demoRestored: '↺ Official BHS 175 bank restored.',
+          importedOk: (n, file) => `✅ Imported ${n} questions from "${file}"!`
+        }
+      };
+
+      const t = (key, ...args) => {
+        const entry = I18N[state.lang]?.[key] ?? I18N.es[key];
+        return typeof entry === 'function' ? entry(...args) : entry;
+      };
+
+      const state = {
+        lang: 'es',            // 'es' | 'en'
+        bankName: DEFAULT_BANK_NAME,
+        bankQuestions: [...DEFAULT_QUESTIONS],
+        isCustomBank: false,
+
+        // Quiz session config
+        mode: 'classic',       // 'classic' | 'relaxed'
+        roundSize: '10',       // '10' | '20' | '50' | 'all'
+        order: 'random',       // 'random' | 'sequential'
+        isErrorReviewMode: false,
+
+        // Active game state
+        deck: [],
+        currentIndex: 0,
+        score: 0,
+        streak: 0,
+        maxStreak: 0,
+        totalTimeSpent: 0,
+        history: [],           // Array of { questionObj, chosenIndices, isCorrect, pointsEarned, timeSpent }
+        lastFeedback: null,    // Stores last feedback values so language toggle can re-render live
+        phase: 'lobby',        // 'lobby' | 'question' | 'feedback' | 'results'
+
+        // Timer state
+        timerRafId: null,
+        questionStartTs: 0,
+        lastWholeSecond: null,
+        questionDuration: 20,
+
+        // Audio
+        muted: false,
+        audioCtx: null,
+        reviewFilter: 'all'
+      };
+
+      /* ========================================================================
+         3. DOM REFERENCES
+         ======================================================================== */
+      const dom = {
+        srAnnouncer: document.getElementById('sr-announcer'),
+        btnQuitQuiz: document.getElementById('btn-quit-quiz'),
+        btnLang: document.getElementById('btn-lang'),
+        langLabel: document.getElementById('lang-label'),
+        btnMute: document.getElementById('btn-mute'),
+        muteIcon: document.getElementById('mute-icon'),
+        muteLabel: document.getElementById('mute-label'),
+
+        // Screens
+        screenLobby: document.getElementById('screen-lobby'),
+        screenGame: document.getElementById('screen-game'),
+        screenResults: document.getElementById('screen-results'),
+
+        // Lobby
+        deckTitle: document.getElementById('deck-title'),
+        deckCountBadge: document.getElementById('deck-count-badge'),
+        deckMeta: document.getElementById('deck-meta'),
+        dropzone: document.getElementById('dropzone'),
+        fileInput: document.getElementById('file-input'),
+        btnBrowseFile: document.getElementById('btn-browse-file'),
+        btnDownloadTemplate: document.getElementById('btn-download-template'),
+        btnResetDemo: document.getElementById('btn-reset-demo'),
+        importFeedback: document.getElementById('import-feedback'),
+        btnStartQuiz: document.getElementById('btn-start-quiz'),
+
+        // Game
+        hudProgress: document.getElementById('hud-progress'),
+        hudScore: document.getElementById('hud-score'),
+        hudStreak: document.getElementById('hud-streak'),
+        hudModeLabel: document.getElementById('hud-mode-label'),
+        timerBarFill: document.getElementById('timer-bar-fill'),
+        circleTimer: document.getElementById('circle-timer'),
+        circleTimerFg: document.getElementById('circle-timer-fg'),
+        circleTimerText: document.getElementById('circle-timer-text'),
+        questionTypeTag: document.getElementById('question-type-tag'),
+        questionText: document.getElementById('question-text'),
+        answersGrid: document.getElementById('answers-grid'),
+        answerButtons: Array.from(document.querySelectorAll('#answers-grid .ans-btn')),
+        feedbackBanner: document.getElementById('feedback-banner'),
+        feedbackTitle: document.getElementById('feedback-title'),
+        feedbackSub: document.getElementById('feedback-sub'),
+        btnNextQuestion: document.getElementById('btn-next-question'),
+
+        // Results
+        resultsHeading: document.getElementById('results-heading'),
+        resultsSubtitle: document.getElementById('results-subtitle'),
+        podiumScoreMini: document.getElementById('podium-score-mini'),
+        statTotalScore: document.getElementById('stat-total-score'),
+        statAccuracy: document.getElementById('stat-accuracy'),
+        statMaxStreak: document.getElementById('stat-max-streak'),
+        statAvgTime: document.getElementById('stat-avg-time'),
+        btnReplayErrors: document.getElementById('btn-replay-errors'),
+        btnExportErrors: document.getElementById('btn-export-errors'),
+        btnPlayAgain: document.getElementById('btn-play-again'),
+        btnBackLobby: document.getElementById('btn-back-lobby'),
+        reviewList: document.getElementById('review-list'),
+        filterTabs: Array.from(document.querySelectorAll('.filter-tab')),
+        confettiCanvas: document.getElementById('confetti-canvas')
+      };
+
+      const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 34; // ~213.628
+
+      /* ========================================================================
+         4. WEB AUDIO API SYNTHESIZER (Zero external MP3s)
+         ======================================================================== */
+      const sound = {
+        ensureContext() {
+          if (state.muted) return null;
+          if (!state.audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            state.audioCtx = new Ctx();
+          }
+          if (state.audioCtx.state === 'suspended') {
+            state.audioCtx.resume().catch(() => {});
+          }
+          return state.audioCtx;
+        },
+
+        tone(freq, duration, type = 'sine', volume = 0.14, delay = 0) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+
+          const start = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(volume, start + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + duration + 0.02);
+        },
+
+        tick(urgent = false) {
+          if (urgent) {
+            this.tone(920, 0.07, 'triangle', 0.11);
+          } else {
+            this.tone(620, 0.045, 'sine', 0.06);
+          }
+        },
+
+        correct() {
+          // Joyful ascending triad
+          this.tone(523.25, 0.14, 'triangle', 0.16, 0);
+          this.tone(659.25, 0.14, 'triangle', 0.16, 0.08);
+          this.tone(783.99, 0.24, 'triangle', 0.18, 0.16);
+          this.tone(1046.5, 0.32, 'sine', 0.14, 0.24);
+        },
+
+        incorrect() {
+          // Gentle descending buzzer
+          this.tone(240, 0.18, 'sawtooth', 0.09, 0);
+          this.tone(175, 0.28, 'sawtooth', 0.09, 0.14);
+        },
+
+        fanfare() {
+          // Victory fanfare chord sequence
+          const notes = [
+            [523.25, 0.14, 0],
+            [659.25, 0.14, 0.11],
+            [783.99, 0.14, 0.22],
+            [1046.5, 0.45, 0.34],
+            [783.99, 0.14, 0.56],
+            [1046.5, 0.55, 0.70]
+          ];
+          notes.forEach(([f, d, t]) => this.tone(f, d, 'triangle', 0.16, t));
+        }
+      };
+
+      function updateMuteUI() {
+        dom.btnMute.setAttribute('aria-pressed', String(state.muted));
+        dom.muteIcon.textContent = state.muted ? '🔇' : '🔊';
+        dom.muteLabel.textContent = state.muted ? t('soundOff') : t('soundOn');
+        dom.btnMute.setAttribute(
+          'aria-label',
+          state.muted ? t('muteAriaOff') : t('muteAriaOn')
+        );
+      }
+
+      function applyLanguage() {
+        document.documentElement.lang = state.lang;
+        dom.langLabel.textContent = t('langBtn');
+
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (key) el.textContent = t(key);
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-html');
+          if (key) el.innerHTML = t(key);
+        });
+
+        updateMuteUI();
+        dom.deckCountBadge.textContent = t('deckCount', state.bankQuestions.length);
+        dom.deckMeta.textContent = state.isCustomBank ? t('deckMetaCustom') : t('deckMetaDefault');
+
+        if (state.phase === 'lobby') {
+          document.title = t('titleLobby');
+        } else if (state.phase === 'question' || state.phase === 'feedback') {
+          document.title = t('titleGame');
+          const q = state.deck[state.currentIndex];
+          if (q) {
+            dom.hudProgress.textContent = t('progress', state.currentIndex + 1, state.deck.length);
+            dom.hudModeLabel.textContent = state.isErrorReviewMode
+              ? t('modeErrorReview')
+              : (state.mode === 'classic' ? t('modeClassic') : t('modeRelaxed'));
+            updateStreakPill(false);
+            const isTF = q.answers.length === 2;
+            const typeLabel = isTF ? t('typeTF') : t('typeMC');
+            dom.questionTypeTag.textContent = q.meta ? `${q.meta} · ${typeLabel}` : typeLabel;
+            dom.answerButtons.forEach((btn, idx) => {
+              if (!btn.hidden && q.answers[idx]) {
+                btn.setAttribute('aria-label', t('optionAria', idx + 1, q.answers[idx]));
+              }
+            });
+            if (state.phase === 'feedback' && state.lastFeedback) {
+              renderFeedbackBanner(state.lastFeedback);
+            }
+          }
+        } else if (state.phase === 'results') {
+          document.title = t('titleResults');
+          renderResultsHeaderAndActions();
+          renderReviewList();
+        }
+      }
+
+      /* ========================================================================
+         5. UTILITY HELPERS
+         ======================================================================== */
+      function announce(msg) {
+        dom.srAnnouncer.textContent = '';
+        requestAnimationFrame(() => {
+          dom.srAnnouncer.textContent = msg;
+        });
+      }
+
+      function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function showScreen(name) {
+        state.phase = name === 'game' ? 'question' : name;
+        const map = {
+          lobby: dom.screenLobby,
+          game: dom.screenGame,
+          results: dom.screenResults
+        };
+
+        Object.entries(map).forEach(([key, el]) => {
+          const active = key === name;
+          el.hidden = !active;
+          if (active) {
+            el.classList.remove('screen-enter');
+            void el.offsetWidth;
+            el.classList.add('screen-enter');
+          }
+        });
+
+        dom.btnQuitQuiz.hidden = name !== 'game';
+
+        const titles = {
+          lobby: t('titleLobby'),
+          game: t('titleGame'),
+          results: t('titleResults')
+        };
+        document.title = titles[name] || 'Studyoot!';
+      }
+
+      /* ========================================================================
+         6. CSV / XLSX / JSON IMPORT ENGINE (Blooket / Kahoot Compatible)
+         ======================================================================== */
+      function normalizeHeader(str) {
+        return String(str ?? '')
+          .trim()
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim();
+      }
+
+      // Built-in RFC-4180 CSV parser fallback in case user runs completely offline
+      function fallbackParseCSV(text) {
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              field += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              field += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              row.push(field);
+              field = '';
+            } else if (ch === '\r' && next === '\n') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+            } else {
+              field += ch;
+            }
+          }
+        }
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      function parseCorrectAnswerTokens(rawCorrect, answers) {
+        const raw = String(rawCorrect ?? '').trim();
+        if (!raw) return [];
+
+        const letterMap = { a: 0, b: 1, c: 2, d: 3, e: 4, f: 5, g: 6 };
+        const tokens = raw.split(/[,;|/]+/).map(t => t.trim()).filter(Boolean);
+        const indices = new Set();
+
+        for (const token of tokens) {
+          const lower = token.toLowerCase();
+          if (/^[1-7]$/.test(lower)) {
+            const idx = Number(lower) - 1;
+            if (idx < answers.length) indices.add(idx);
+          } else if (lower in letterMap) {
+            const idx = letterMap[lower];
+            if (idx < answers.length) indices.add(idx);
+          } else {
+            // Exact text match (case-insensitive)
+            const matchedIdx = answers.findIndex(a => a.trim().toLowerCase() === lower);
+            if (matchedIdx !== -1) indices.add(matchedIdx);
+          }
+        }
+
+        // Also handle full string exact match (e.g. if answer itself contains a comma)
+        if (indices.size === 0) {
+          const fullIdx = answers.findIndex(a => a.trim().toLowerCase() === raw.toLowerCase());
+          if (fullIdx !== -1) indices.add(fullIdx);
+        }
+
+        return Array.from(indices).sort((a, b) => a - b);
+      }
+
+      function extractQuestionsFromMatrix(matrix) {
+        if (!Array.isArray(matrix) || matrix.length < 2) {
+          throw new Error('El archivo no contiene suficientes filas.');
+        }
+
+        // Find the header row (supports Kahoot templates where headers may not be on row 0)
+        let headerRowIdx = -1;
+        let colMap = null;
+
+        for (let r = 0; r < Math.min(matrix.length, 15); r++) {
+          const row = matrix[r];
+          if (!Array.isArray(row)) continue;
+          const norms = row.map(normalizeHeader);
+
+          const qIdx = norms.findIndex(h =>
+            h === 'question text' || h === 'question' || h === 'pregunta' || h.startsWith('question ')
+          );
+          const a1Idx = norms.findIndex(h => h === 'answer 1' || h === 'opcion 1' || h === 'respuesta 1');
+          const a2Idx = norms.findIndex(h => h === 'answer 2' || h === 'opcion 2' || h === 'respuesta 2');
+
+          if (qIdx !== -1 && a1Idx !== -1 && a2Idx !== -1) {
+            headerRowIdx = r;
+            colMap = {
+              q: qIdx,
+              answerCols: [1, 2, 3, 4, 5, 6, 7].map(n =>
+                norms.findIndex(h => h === `answer ${n}` || h === `opcion ${n}` || h === `respuesta ${n}`)
+              ),
+              time: norms.findIndex(h =>
+                h === 'time limit sec' || h === 'time limit' || h === 'tiempo' || h.includes('time limit')
+              ),
+              correct: norms.findIndex(h =>
+                h === 'correct answer s' || h === 'correct answer' || h === 'correct answers' ||
+                h === 'respuesta correcta' || h === 'correct'
+              )
+            };
+            break;
+          }
+        }
+
+        if (headerRowIdx === -1 || !colMap || colMap.correct === -1) {
+          throw new Error(
+            'No se encontraron las columnas esperadas (Question Text, Answer 1, Answer 2, Correct Answer(s)).'
+          );
+        }
+
+        const parsed = [];
+        for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+          const row = matrix[r];
+          if (!Array.isArray(row)) continue;
+
+          const qText = String(row[colMap.q] ?? '').trim();
+          if (!qText) continue;
+
+          const rawSlots = colMap.answerCols.map(cIdx =>
+            cIdx !== -1 ? String(row[cIdx] ?? '').trim() : ''
+          );
+
+          // Resolve correct answer against original 1-7 slots, then compact non-empty options
+          const rawCorrectIndices = parseCorrectAnswerTokens(row[colMap.correct], rawSlots);
+          const answers = [];
+          const correctIndices = [];
+
+          rawSlots.forEach((optText, slotIdx) => {
+            if (!optText) return;
+            const compactedIdx = answers.length;
+            answers.push(optText);
+            if (rawCorrectIndices.includes(slotIdx)) {
+              correctIndices.push(compactedIdx);
+            }
+          });
+
+          if (answers.length < 2 || correctIndices.length === 0) continue;
+
+          const rawTime = colMap.time !== -1 ? Number(row[colMap.time]) : 20;
+          const timeLimit = Number.isFinite(rawTime) && rawTime > 0 ? Math.min(Math.round(rawTime), 240) : 20;
+
+          parsed.push({
+            question: qText,
+            answers: answers.slice(0, 7),
+            correctIndices,
+            timeLimit
+          });
+        }
+
+        if (parsed.length === 0) {
+          throw new Error('No se encontraron preguntas válidas con al menos 2 respuestas y respuesta correcta.');
+        }
+
+        return parsed;
+      }
+
+      function normalizeJsonQuestions(jsonData) {
+        const list = Array.isArray(jsonData) ? jsonData : jsonData?.questions;
+        if (!Array.isArray(list) || list.length === 0) {
+          throw new Error('El JSON debe ser un arreglo de preguntas.');
+        }
+
+        const parsed = list.map((item) => {
+          const qText = String(item.question ?? item['Question Text'] ?? '').trim();
+          const answers = Array.isArray(item.answers)
+            ? item.answers.map(a => String(a ?? '').trim()).filter(Boolean)
+            : [1, 2, 3, 4, 5, 6, 7]
+                .map(n => item[`Answer ${n}`])
+                .map(a => String(a ?? '').trim())
+                .filter(Boolean);
+
+          let correctIndices = [];
+          if (Array.isArray(item.correctIndices)) {
+            correctIndices = item.correctIndices.filter(i => Number.isInteger(i) && i >= 0 && i < answers.length);
+          } else {
+            correctIndices = parseCorrectAnswerTokens(item.correct ?? item['Correct Answer(s)'], answers);
+          }
+
+          if (!qText || answers.length < 2 || correctIndices.length === 0) return null;
+          const timeLimit = Number(item.timeLimit ?? item['Time Limit (sec)']) || 20;
+          return {
+            meta: item.meta ? String(item.meta) : undefined,
+            question: qText,
+            answers: answers.slice(0, 7),
+            correctIndices,
+            timeLimit
+          };
+        }).filter(Boolean);
+
+        if (parsed.length === 0) {
+          throw new Error('El archivo JSON no contiene preguntas con formato válido.');
+        }
+        return parsed;
+      }
+
+      async function handleFileImport(file) {
+        if (!file) return;
+        const ext = file.name.split('.').pop().toLowerCase();
+
+        try {
+          let questions = [];
+
+          if (ext === 'json') {
+            const text = await file.text();
+            questions = normalizeJsonQuestions(JSON.parse(text));
+          } else if (ext === 'csv') {
+            const text = await file.text();
+            let matrix;
+            if (typeof window.Papa !== 'undefined') {
+              const res = window.Papa.parse(text, { skipEmptyLines: true });
+              matrix = res.data;
+            } else {
+              matrix = fallbackParseCSV(text);
+            }
+            questions = extractQuestionsFromMatrix(matrix);
+          } else if (ext === 'xlsx' || ext === 'xls') {
+            if (typeof window.XLSX === 'undefined') {
+              throw new Error('No se pudo cargar SheetJS (revisa tu conexión o usa formato .CSV).');
+            }
+            const buffer = await file.arrayBuffer();
+            const workbook = window.XLSX.read(buffer, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const matrix = window.XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+            questions = extractQuestionsFromMatrix(matrix);
+          } else {
+            throw new Error('Formato no soportado. Usa .csv, .xlsx, .xls o .json.');
+          }
+
+          setActiveBank(file.name.replace(/\.[^.]+$/, ''), questions, true);
+          showImportFeedback(t('importedOk', questions.length, file.name), true);
+        } catch (err) {
+          showImportFeedback(`⚠ ${err.message || 'Error al procesar el archivo.'}`, false);
+        } finally {
+          dom.fileInput.value = '';
+        }
+      }
+
+      function showImportFeedback(msg, isOk) {
+        dom.importFeedback.textContent = msg;
+        dom.importFeedback.className = `import-feedback ${isOk ? 'is-ok' : 'is-err'}`;
+        dom.importFeedback.hidden = false;
+        announce(msg);
+      }
+
+      function setActiveBank(name, questions, isCustom) {
+        state.bankName = name;
+        state.bankQuestions = questions;
+        state.isCustomBank = isCustom;
+
+        dom.deckTitle.textContent = name;
+        dom.deckCountBadge.textContent = t('deckCount', questions.length);
+        dom.deckMeta.textContent = isCustom ? t('deckMetaCustom') : t('deckMetaDefault');
+        dom.btnResetDemo.hidden = !isCustom;
+
+        if (isCustom) {
+          try {
+            localStorage.setItem(STORAGE_KEY_BANK, JSON.stringify({ name, questions }));
+          } catch {
+            // Ignore quota errors on very large banks
+          }
+        } else {
+          localStorage.removeItem(STORAGE_KEY_BANK);
+        }
+
+        syncRoundSizeOptions();
+      }
+
+      function syncRoundSizeOptions() {
+        const total = state.bankQuestions.length;
+        const radios = Array.from(document.querySelectorAll('input[name="round-size"]'));
+        let checkedStillValid = false;
+
+        radios.forEach(radio => {
+          if (radio.value === 'all') {
+            radio.disabled = false;
+            if (radio.checked) checkedStillValid = true;
+            return;
+          }
+          const num = Number(radio.value);
+          // Allow 10/20/50 if total >= num OR if total >= 1 when selecting "all"
+          radio.disabled = total < num;
+          if (radio.checked && !radio.disabled) checkedStillValid = true;
+        });
+
+        if (!checkedStillValid) {
+          const allRadio = radios.find(r => r.value === 'all');
+          if (allRadio) allRadio.checked = true;
+        }
+      }
+
+      function downloadCsvTemplate() {
+        const rows = [
+          ['Question Text', 'Answer 1', 'Answer 2', 'Answer 3', 'Answer 4', 'Time Limit (sec)', 'Correct Answer(s)'],
+          ['Ejemplo opción múltiple: ¿Cuál es la capital de Francia?', 'Madrid', 'París', 'Roma', 'Berlín', '20', '2'],
+          ['Ejemplo Verdadero/Falso: El hipocampo participa en la consolidación de la memoria.', 'True', 'False', '', '', '20', '1']
+        ];
+        const csv = rows
+          .map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+          .join('\r\n');
+
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'plantilla-blooket-kahoot.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      /* ========================================================================
+         7. GAMEPLAY ENGINE
+         ======================================================================== */
+      function readLobbyConfig() {
+        state.mode = document.querySelector('input[name="study-mode"]:checked')?.value || 'classic';
+        state.roundSize = document.querySelector('input[name="round-size"]:checked')?.value || '10';
+        state.order = document.querySelector('input[name="question-order"]:checked')?.value || 'random';
+      }
+
+      function startQuizSession(customSubset = null) {
+        stopTimer();
+        stopConfetti();
+        sound.ensureContext();
+
+        if (customSubset) {
+          state.isErrorReviewMode = true;
+          state.deck = state.order === 'random' ? shuffleArray(customSubset) : [...customSubset];
+        } else {
+          readLobbyConfig();
+          state.isErrorReviewMode = false;
+
+          let pool = state.order === 'random'
+            ? shuffleArray(state.bankQuestions)
+            : [...state.bankQuestions];
+
+          if (state.roundSize !== 'all') {
+            const limit = Number(state.roundSize);
+            pool = pool.slice(0, Math.min(limit, pool.length));
+          }
+          state.deck = pool;
+        }
+
+        state.currentIndex = 0;
+        state.score = 0;
+        state.streak = 0;
+        state.maxStreak = 0;
+        state.totalTimeSpent = 0;
+        state.history = [];
+        state.lastFeedback = null;
+
+        showScreen('game');
+        renderCurrentQuestion();
+      }
+
+      function renderCurrentQuestion() {
+        stopTimer();
+        const q = state.deck[state.currentIndex];
+        state.phase = 'question';
+        state.lastFeedback = null;
+
+        // Update HUD
+        dom.hudProgress.textContent = t('progress', state.currentIndex + 1, state.deck.length);
+        dom.hudScore.textContent = `🏆 ${state.score.toLocaleString()} pts`;
+        updateStreakPill(false);
+
+        if (state.isErrorReviewMode) {
+          dom.hudModeLabel.textContent = t('modeErrorReview');
+        } else {
+          dom.hudModeLabel.textContent = state.mode === 'classic' ? t('modeClassic') : t('modeRelaxed');
+        }
+
+        // Question content
+        const isTrueFalse = q.answers.length === 2;
+        const typeLabel = isTrueFalse ? t('typeTF') : t('typeMC');
+        dom.questionTypeTag.textContent = q.meta ? `${q.meta} · ${typeLabel}` : typeLabel;
+        dom.questionText.textContent = q.question;
+
+        // Configure answer grid (4+ cards vs 2 large Blue/Red cards for True/False)
+        dom.answersGrid.classList.toggle('is-tf', isTrueFalse);
+
+        const tfColors = ['ans-btn--blue', 'ans-btn--red'];
+        const tfShapes = ['◆', '▲'];
+        const stdColors = [
+          'ans-btn--red', 'ans-btn--blue', 'ans-btn--yellow', 'ans-btn--green',
+          'ans-btn--purple', 'ans-btn--teal', 'ans-btn--orange'
+        ];
+        const stdShapes = ['▲', '◆', '●', '■', '★', '⬢', '▼'];
+
+        dom.answerButtons.forEach((btn, idx) => {
+          btn.classList.remove(
+            'ans-btn--red', 'ans-btn--blue', 'ans-btn--yellow', 'ans-btn--green',
+            'ans-btn--purple', 'ans-btn--teal', 'ans-btn--orange',
+            'is-correct', 'is-dimmed', 'is-wrong-pick'
+          );
+
+          if (idx >= q.answers.length) {
+            btn.hidden = true;
+            btn.disabled = true;
+            return;
+          }
+
+          btn.hidden = false;
+          btn.disabled = false;
+
+          const colorClass = isTrueFalse ? tfColors[idx] : stdColors[idx];
+          const shape = isTrueFalse ? tfShapes[idx] : stdShapes[idx];
+
+          btn.classList.add(colorClass);
+          btn.querySelector('.ans-shape').textContent = shape;
+          btn.querySelector('.ans-text').textContent = q.answers[idx];
+          btn.querySelector('.ans-status-badge').textContent = '';
+          btn.setAttribute('aria-label', t('optionAria', idx + 1, q.answers[idx]));
+        });
+
+        dom.feedbackBanner.hidden = true;
+
+        // Start timer
+        state.questionDuration = q.timeLimit > 0 ? q.timeLimit : 20;
+        state.questionStartTs = performance.now();
+        state.lastWholeSecond = null;
+
+        if (state.mode === 'classic') {
+          dom.circleTimer.classList.remove('is-danger');
+          dom.timerBarFill.classList.remove('is-danger');
+          dom.timerBarFill.style.transform = 'scaleX(1)';
+          dom.circleTimerFg.style.strokeDashoffset = '0';
+          dom.circleTimerText.textContent = String(state.questionDuration);
+          startClassicTimer();
+        } else {
+          dom.circleTimer.classList.remove('is-danger');
+          dom.timerBarFill.classList.remove('is-danger');
+          dom.timerBarFill.style.transform = 'scaleX(1)';
+          dom.circleTimerFg.style.strokeDashoffset = '0';
+          dom.circleTimerText.textContent = '∞';
+        }
+
+        announce(`Pregunta ${state.currentIndex + 1} de ${state.deck.length}: ${q.question}`);
+      }
+
+      function startClassicTimer() {
+        const durationMs = state.questionDuration * 1000;
+
+        const tickFrame = (now) => {
+          if (state.phase !== 'question') return;
+
+          const elapsed = now - state.questionStartTs;
+          const remainingMs = Math.max(0, durationMs - elapsed);
+          const ratio = remainingMs / durationMs;
+          const secsLeft = Math.ceil(remainingMs / 1000);
+
+          dom.timerBarFill.style.transform = `scaleX(${ratio})`;
+          dom.circleTimerFg.style.strokeDashoffset = String(CIRCLE_CIRCUMFERENCE * (1 - ratio));
+          dom.circleTimerText.textContent = String(secsLeft);
+
+          const isDanger = secsLeft < 5;
+          dom.circleTimer.classList.toggle('is-danger', isDanger);
+          dom.timerBarFill.classList.toggle('is-danger', isDanger);
+
+          if (secsLeft !== state.lastWholeSecond && secsLeft > 0) {
+            state.lastWholeSecond = secsLeft;
+            sound.tick(isDanger);
+          }
+
+          if (remainingMs <= 0) {
+            submitAnswer(null); // Time's up!
+            return;
+          }
+
+          state.timerRafId = requestAnimationFrame(tickFrame);
+        };
+
+        state.timerRafId = requestAnimationFrame(tickFrame);
+      }
+
+      function stopTimer() {
+        if (state.timerRafId !== null) {
+          cancelAnimationFrame(state.timerRafId);
+          state.timerRafId = null;
+        }
+      }
+
+      function updateStreakPill(animatePop) {
+        if (state.streak >= 2) {
+          dom.hudStreak.hidden = false;
+          dom.hudStreak.textContent = t('streak', state.streak);
+          if (animatePop) {
+            dom.hudStreak.classList.remove('is-hot');
+            void dom.hudStreak.offsetWidth;
+            dom.hudStreak.classList.add('is-hot');
+          }
+        } else {
+          dom.hudStreak.hidden = true;
+        }
+      }
+
+      function submitAnswer(chosenIdx) {
+        if (state.phase !== 'question') return;
+        stopTimer();
+        state.phase = 'feedback';
+
+        const q = state.deck[state.currentIndex];
+        const elapsedSec = Math.max(0.1, (performance.now() - state.questionStartTs) / 1000);
+        const cappedTime = state.mode === 'classic'
+          ? Math.min(elapsedSec, state.questionDuration)
+          : elapsedSec;
+
+        state.totalTimeSpent += cappedTime;
+
+        const isTimeout = chosenIdx === null;
+        const isCorrect = !isTimeout && q.correctIndices.includes(chosenIdx);
+
+        let basePoints = 0;
+        let streakBonus = 0;
+
+        if (isCorrect) {
+          state.streak += 1;
+          if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+
+          if (state.mode === 'classic') {
+            const remainingRatio = Math.max(0, 1 - cappedTime / state.questionDuration);
+            basePoints = Math.round(500 + 500 * remainingRatio);
+          } else {
+            // Relaxed mode: 500-1000 scaled gently over a 20s window without pressure
+            const relaxedRatio = Math.max(0, 1 - cappedTime / 20);
+            basePoints = Math.round(500 + 500 * relaxedRatio);
+          }
+
+          streakBonus = state.streak >= 2 ? Math.min(state.streak - 1, 5) * 100 : 0;
+          state.score += basePoints + streakBonus;
+          sound.correct();
+        } else {
+          state.streak = 0;
+          sound.incorrect();
+        }
+
+        // Record history
+        state.history.push({
+          questionObj: q,
+          chosenIndex: chosenIdx,
+          isCorrect,
+          isTimeout,
+          pointsEarned: basePoints + streakBonus,
+          timeSpent: cappedTime
+        });
+
+        // Visual feedback on answer cards
+        dom.answerButtons.forEach((btn, idx) => {
+          if (btn.hidden) return;
+          btn.disabled = true;
+
+          const badge = btn.querySelector('.ans-status-badge');
+          if (q.correctIndices.includes(idx)) {
+            btn.classList.add('is-correct');
+            badge.textContent = '✓';
+          } else if (idx === chosenIdx) {
+            btn.classList.add('is-wrong-pick');
+            badge.textContent = '✕';
+          } else {
+            btn.classList.add('is-dimmed');
+          }
+        });
+
+        // Update HUD
+        dom.hudScore.textContent = `🏆 ${state.score.toLocaleString()} pts`;
+        updateStreakPill(isCorrect);
+
+        // Show immediate feedback banner
+        state.lastFeedback = {
+          isCorrect,
+          isTimeout,
+          basePoints,
+          streakBonus,
+          correctText: q.correctIndices.map(i => q.answers[i]).join(' / ')
+        };
+        dom.feedbackBanner.hidden = false;
+        dom.feedbackBanner.className = `feedback-banner ${isCorrect ? 'is-correct' : 'is-incorrect'}`;
+        renderFeedbackBanner(state.lastFeedback);
+
+        announce(`${dom.feedbackTitle.textContent} ${dom.feedbackSub.textContent}`);
+      }
+
+      function renderFeedbackBanner(fb) {
+        if (fb.isCorrect) {
+          dom.feedbackTitle.textContent = t('correctTitle');
+          const bonusTxt = fb.streakBonus > 0 ? t('bonusTxt', fb.streakBonus) : '';
+          dom.feedbackSub.textContent = `+${fb.basePoints} pts${bonusTxt}`;
+        } else if (fb.isTimeout) {
+          dom.feedbackTitle.textContent = t('timeoutTitle');
+          dom.feedbackSub.textContent = t('correctAnswerIs', fb.correctText);
+        } else {
+          dom.feedbackTitle.textContent = t('incorrectTitle');
+          dom.feedbackSub.textContent = t('correctAnswerIs', fb.correctText);
+        }
+
+        const isLast = state.currentIndex >= state.deck.length - 1;
+        const btnLabel = isLast ? t('seePodium') : t('nextQuestion');
+        dom.btnNextQuestion.innerHTML = `${btnLabel} <span style="opacity:0.65; font-size:0.82em;">[Enter]</span>`;
+      }
+
+      function advanceQuestion() {
+        if (state.phase !== 'feedback') return;
+        if (state.currentIndex < state.deck.length - 1) {
+          state.currentIndex += 1;
+          renderCurrentQuestion();
+        } else {
+          renderResultsScreen();
+        }
+      }
+
+      /* ========================================================================
+         8. RESULTS SCREEN, ANALYTICS & ERROR EXPORT
+         ======================================================================== */
+      function renderResultsHeaderAndActions() {
+        const total = state.history.length;
+        const correctCount = state.history.filter(h => h.isCorrect).length;
+        const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+        const avgTime = total > 0 ? state.totalTimeSpent / total : 0;
+        const wrongItems = state.history.filter(h => !h.isCorrect);
+
+        if (accuracy === 100) {
+          dom.resultsHeading.textContent = t('resPerfectTitle');
+          dom.resultsSubtitle.textContent = t('resPerfectSub', total);
+        } else if (accuracy >= 80) {
+          dom.resultsHeading.textContent = t('resGreatTitle');
+          dom.resultsSubtitle.textContent = t('resGreatSub', correctCount, total);
+        } else {
+          dom.resultsHeading.textContent = t('resGoodTitle');
+          dom.resultsSubtitle.textContent = t('resGoodSub', correctCount, total);
+        }
+
+        dom.podiumScoreMini.textContent = state.score.toLocaleString();
+        dom.statAccuracy.textContent = `${accuracy}%`;
+        dom.statMaxStreak.textContent = `🔥 ${state.maxStreak}`;
+        dom.statAvgTime.textContent = `${avgTime.toFixed(1)}s`;
+
+        if (wrongItems.length > 0) {
+          dom.btnReplayErrors.hidden = false;
+          dom.btnReplayErrors.textContent = t('replayErrors', wrongItems.length);
+          dom.btnExportErrors.hidden = false;
+        } else {
+          dom.btnReplayErrors.hidden = true;
+          dom.btnExportErrors.hidden = true;
+        }
+
+        return accuracy;
+      }
+
+      function renderResultsScreen() {
+        showScreen('results');
+        sound.fanfare();
+
+        const accuracy = renderResultsHeaderAndActions();
+        animateCountUp(dom.statTotalScore, state.score);
+
+        state.reviewFilter = 'all';
+        dom.filterTabs.forEach(tab => {
+          tab.setAttribute('aria-pressed', tab.dataset.filter === 'all' ? 'true' : 'false');
+        });
+
+        renderReviewList();
+
+        if (accuracy >= 60 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          launchConfetti();
+        }
+      }
+
+      function animateCountUp(el, target) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || target === 0) {
+          el.textContent = target.toLocaleString();
+          return;
+        }
+        const start = performance.now();
+        const duration = 650;
+        const step = (now) => {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          el.textContent = Math.round(target * eased).toLocaleString();
+          if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+
+      function renderReviewList() {
+        dom.reviewList.innerHTML = '';
+        const items = state.reviewFilter === 'wrong'
+          ? state.history.filter(h => !h.isCorrect)
+          : state.history;
+
+        if (items.length === 0) {
+          const emptyLi = document.createElement('li');
+          emptyLi.className = 'review-item';
+          emptyLi.textContent = t('noErrors');
+          dom.reviewList.appendChild(emptyLi);
+          return;
+        }
+
+        items.forEach((entry) => {
+          const origNum = state.history.indexOf(entry) + 1;
+          const q = entry.questionObj;
+          const li = document.createElement('li');
+          li.className = `review-item ${entry.isCorrect ? '' : 'is-wrong'}`;
+
+          const chosenLabel = entry.isTimeout
+            ? t('timeoutLabel')
+            : q.answers[entry.chosenIndex];
+          const correctLabel = q.correctIndices.map(i => q.answers[i]).join(' / ');
+
+          li.innerHTML = `
+            <div class="review-item-head">
+              <span style="font-weight:800; font-size:0.84rem; color:#57526E;">
+                ${t('reviewMeta', origNum, entry.timeSpent.toFixed(1), entry.pointsEarned)}
+              </span>
+              <span class="review-status ${entry.isCorrect ? 'is-ok' : 'is-err'}">
+                ${entry.isCorrect ? t('statusOk') : t('statusErr')}
+              </span>
+            </div>
+            <p class="review-q"></p>
+            <div class="review-answers">
+              <div class="review-ans-tag ${entry.isCorrect ? 'is-correct' : 'is-wrong'}">
+                <strong>${t('yourChoice')}</strong> <span class="js-chosen"></span>
+              </div>
+              <div class="review-ans-tag is-correct">
+                <strong>${t('correctLabel')}</strong> <span class="js-correct"></span>
+              </div>
+            </div>
+          `;
+
+          li.querySelector('.review-q').textContent = q.question;
+          li.querySelector('.js-chosen').textContent = chosenLabel;
+          li.querySelector('.js-correct').textContent = correctLabel;
+          dom.reviewList.appendChild(li);
+        });
+      }
+
+      function exportErrorsToCsv() {
+        const wrongItems = state.history.filter(h => !h.isCorrect);
+        if (wrongItems.length === 0) return;
+
+        const maxOpts = Math.max(4, ...wrongItems.map(e => e.questionObj.answers.length));
+        const answerHeaders = Array.from({ length: maxOpts }, (_, i) => `Answer ${i + 1}`);
+
+        // Export in Blooket/Kahoot-compatible columns + "Your Answer" so it can also be re-imported!
+        const header = [
+          'Question Text',
+          ...answerHeaders,
+          'Time Limit (sec)',
+          'Correct Answer(s)',
+          'Your Answer'
+        ];
+
+        const rows = wrongItems.map(entry => {
+          const q = entry.questionObj;
+          const chosen = entry.isTimeout ? 'Tiempo agotado' : q.answers[entry.chosenIndex];
+          const correctNums = q.correctIndices.map(i => i + 1).join(',');
+          const answerCells = Array.from({ length: maxOpts }, (_, i) => q.answers[i] || '');
+          return [
+            q.question,
+            ...answerCells,
+            String(q.timeLimit || 20),
+            correctNums,
+            chosen
+          ];
+        });
+
+        const csv = [header, ...rows]
+          .map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+          .join('\r\n');
+
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `errores-repaso-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      /* ========================================================================
+         9. LIGHTWEIGHT CONFETTI ANIMATION
+         ======================================================================== */
+      let confettiRaf = null;
+
+      function launchConfetti() {
+        stopConfetti();
+        const canvas = dom.confettiCanvas;
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const colors = ['#E21B3C', '#1368CE', '#D89E00', '#26890C', '#FFC700', '#00D2FF'];
+        const particles = Array.from({ length: 75 }, () => ({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 200,
+          w: 7 + Math.random() * 7,
+          h: 10 + Math.random() * 8,
+          vx: (Math.random() - 0.5) * 3.5,
+          vy: 2.8 + Math.random() * 4,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.14,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        }));
+
+        const start = performance.now();
+        const render = (now) => {
+          const elapsed = now - start;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          let alive = false;
+          for (const p of particles) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vRot;
+            if (p.y < canvas.height + 30) alive = true;
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = elapsed > 2600 ? Math.max(0, 1 - (elapsed - 2600) / 900) : 0.92;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          }
+
+          if (alive && elapsed < 3500) {
+            confettiRaf = requestAnimationFrame(render);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confettiRaf = null;
+          }
+        };
+
+        confettiRaf = requestAnimationFrame(render);
+      }
+
+      function stopConfetti() {
+        if (confettiRaf !== null) {
+          cancelAnimationFrame(confettiRaf);
+          confettiRaf = null;
+        }
+        const ctx = dom.confettiCanvas.getContext('2d');
+        ctx.clearRect(0, 0, dom.confettiCanvas.width, dom.confettiCanvas.height);
+      }
+
+      /* ========================================================================
+         10. EVENT LISTENERS & INITIALIZATION
+         ======================================================================== */
+      // File picker & drag-and-drop
+      dom.btnBrowseFile.addEventListener('click', () => dom.fileInput.click());
+      dom.fileInput.addEventListener('change', (e) => {
+        if (e.target.files?.[0]) handleFileImport(e.target.files[0]);
+      });
+
+      dom.dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dom.dropzone.classList.add('is-dragover');
+      });
+
+      dom.dropzone.addEventListener('dragleave', () => {
+        dom.dropzone.classList.remove('is-dragover');
+      });
+
+      dom.dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dom.dropzone.classList.remove('is-dragover');
+        if (e.dataTransfer.files?.[0]) handleFileImport(e.dataTransfer.files[0]);
+      });
+
+      dom.btnDownloadTemplate.addEventListener('click', downloadCsvTemplate);
+
+      dom.btnResetDemo.addEventListener('click', () => {
+        setActiveBank(DEFAULT_BANK_NAME, [...DEFAULT_QUESTIONS], false);
+        showImportFeedback(t('demoRestored'), true);
+      });
+
+      // Language toggle (ES <-> EN)
+      dom.btnLang.addEventListener('click', () => {
+        state.lang = state.lang === 'es' ? 'en' : 'es';
+        localStorage.setItem(STORAGE_KEY_LANG, state.lang);
+        applyLanguage();
+      });
+
+      // Mute toggle
+      dom.btnMute.addEventListener('click', () => {
+        state.muted = !state.muted;
+        localStorage.setItem(STORAGE_KEY_MUTE, String(state.muted));
+        updateMuteUI();
+      });
+
+      // Navigation & Start
+      dom.btnStartQuiz.addEventListener('click', () => startQuizSession(null));
+
+      dom.btnQuitQuiz.addEventListener('click', () => {
+        stopTimer();
+        showScreen('lobby');
+      });
+
+      // Answer clicks
+      dom.answerButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.index);
+          submitAnswer(idx);
+        });
+      });
+
+      dom.btnNextQuestion.addEventListener('click', advanceQuestion);
+
+      // Results actions
+      dom.btnReplayErrors.addEventListener('click', () => {
+        const wrongQuestions = state.history.filter(h => !h.isCorrect).map(h => h.questionObj);
+        if (wrongQuestions.length > 0) {
+          startQuizSession(wrongQuestions);
+        }
+      });
+
+      dom.btnExportErrors.addEventListener('click', exportErrorsToCsv);
+      dom.btnPlayAgain.addEventListener('click', () => startQuizSession(null));
+      dom.btnBackLobby.addEventListener('click', () => showScreen('lobby'));
+
+      dom.filterTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.reviewFilter = tab.dataset.filter;
+          dom.filterTabs.forEach(t => t.setAttribute('aria-pressed', String(t === tab)));
+          renderReviewList();
+        });
+      });
+
+      // Keyboard shortcuts: 1-7 during question, Enter during feedback
+      document.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+        if (state.phase === 'question' && ['1', '2', '3', '4', '5', '6', '7'].includes(e.key)) {
+          const idx = Number(e.key) - 1;
+          const btn = dom.answerButtons[idx];
+          if (btn && !btn.hidden && !btn.disabled) {
+            e.preventDefault();
+            submitAnswer(idx);
+          }
+        } else if (state.phase === 'feedback' && e.key === 'Enter') {
+          e.preventDefault();
+          advanceQuestion();
+        }
+      });
+
+      // Initialize saved preferences & custom bank
+      (function init() {
+        const savedLang = localStorage.getItem(STORAGE_KEY_LANG);
+        if (savedLang === 'en' || savedLang === 'es') {
+          state.lang = savedLang;
+        }
+        state.muted = localStorage.getItem(STORAGE_KEY_MUTE) === 'true';
+
+        try {
+          const savedBank = localStorage.getItem(STORAGE_KEY_BANK);
+          if (savedBank) {
+            const parsed = JSON.parse(savedBank);
+            if (parsed?.name && Array.isArray(parsed?.questions) && parsed.questions.length > 0) {
+              setActiveBank(parsed.name, parsed.questions, true);
+              applyLanguage();
+              return;
+            }
+          }
+        } catch {
+          localStorage.removeItem(STORAGE_KEY_BANK);
+        }
+
+        setActiveBank(DEFAULT_BANK_NAME, [...DEFAULT_QUESTIONS], false);
+        applyLanguage();
+      })();
+    })();
+  </script>
+</body>
+</html>
