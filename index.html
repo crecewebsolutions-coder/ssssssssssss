@@ -42,6 +42,10 @@
       --radius-md: 16px;
       --radius-lg: 24px;
       --target-size: 40px;
+      --ease-spring: ease-out;
+      --ease-spring: linear(0, 0.016 0.5%, 0.06 1%, 0.226 2%, 1.116 5.4%, 1.375 6.6%, 1.527 7.7%, 1.565 8.2%, 1.585 8.8%, 1.581 9.3%, 1.559 9.8%, 1.458 10.9%, 0.937 14.3%, 0.784 15.5%, 0.693 16.6%, 0.67 17.1%, 0.657 17.7%, 0.671 18.7%, 0.729 19.8%, 1.042 23.3%, 1.13 24.5%, 1.182 25.6%, 1.201 26.7%, 1.192 27.7%, 1.156 28.8%, 0.977 32.2%, 0.925 33.4%, 0.894 34.5%, 0.882 35.6%, 0.887 36.6%, 0.907 37.7%, 1.045 42.4%, 1.069 44.5%, 1.059 46.3%, 0.979 50.9%, 0.96 53.4%, 0.966 55.3%, 1.013 59.9%, 1.024 62.3%, 0.986 71.2%, 1.008 79.9%, 0.995 88.9%, 1);
+      --ease-bounce: ease-out;
+      --ease-bounce: linear(0, 0.214 14.7%, 0.386 23.7%, 0.598 31.9%, 0.999 44.7%, 0.807 52.6%, 0.762 56%, 0.747 59.4%, 0.758 62.4%, 0.793 65.6%, 0.999 77.4%, 0.961 81.2%, 0.949 84.8%, 0.956 88%, 0.993 95.5%, 1);
 
       --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
@@ -157,6 +161,30 @@
       transform: rotate(18deg);
       top: 42%;
       left: 6%;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .bg-shape--circle {
+        animation: bgFloatA 18s ease-in-out infinite alternate;
+      }
+      .bg-shape--diamond {
+        animation: bgFloatB 22s ease-in-out infinite alternate;
+      }
+      .bg-shape--square {
+        animation: bgFloatC 16s ease-in-out infinite alternate;
+      }
+      @keyframes bgFloatA {
+        from { transform: translate(0, 0) scale(1); }
+        to { transform: translate(-24px, 28px) scale(1.06); }
+      }
+      @keyframes bgFloatB {
+        from { transform: rotate(45deg) translate(0, 0); }
+        to { transform: rotate(58deg) translate(22px, -18px); }
+      }
+      @keyframes bgFloatC {
+        from { transform: rotate(18deg) translateY(0); }
+        to { transform: rotate(4deg) translateY(-28px); }
+      }
     }
 
     /* ==========================================================================
@@ -498,6 +526,68 @@
       margin-top: 0.15rem;
     }
 
+    .config-row-split {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.85rem;
+      margin-bottom: 1.15rem;
+    }
+
+    @media (min-width: 540px) {
+      .config-row-split {
+        grid-template-columns: 1.25fr 1fr;
+        align-items: end;
+      }
+    }
+
+    .config-select {
+      width: 100%;
+      padding: 0.65rem 0.9rem;
+      border-radius: 12px;
+      border: 2px solid #D8CEF0;
+      background: #F9F7FD;
+      color: var(--text-dark);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+
+    .config-select:hover {
+      border-color: #9E82DF;
+    }
+
+    .toggle-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: 12px;
+      border: 2px solid #D8CEF0;
+      background: #F9F7FD;
+      color: var(--text-dark);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      min-block-size: var(--target-size);
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+
+    .toggle-chip:has(input:checked) {
+      background: #EDE4FF;
+      border-color: var(--bg-mid);
+      color: var(--bg-deep);
+    }
+
+    .toggle-chip input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--bg-mid);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
     /* ==========================================================================
        6. GAMEPLAY SCREEN (HUD + QUESTION + 2x2 ANSWERS)
        ========================================================================== */
@@ -548,6 +638,42 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     }
 
+    .hud-score-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .hud-score-delta {
+      position: absolute;
+      left: 50%;
+      top: -0.3rem;
+      transform: translate(-50%, -100%);
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: var(--accent-gold);
+      color: #25076B;
+      font-weight: 900;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      z-index: 6;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .hud-score-delta.is-popping {
+        animation: scoreDeltaFloat 1150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      @keyframes scoreDeltaFloat {
+        0% { opacity: 0; transform: translate(-50%, -40%) scale(0.7); }
+        18% { opacity: 1; transform: translate(-50%, -115%) scale(1.08); }
+        75% { opacity: 1; transform: translate(-50%, -145%) scale(1); }
+        100% { opacity: 0; transform: translate(-50%, -175%) scale(0.95); }
+      }
+    }
+
     @media (prefers-reduced-motion: no-preference) {
       .streak-pill.is-hot {
         animation: streakPop 360ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -557,6 +683,25 @@
         60% { transform: scale(1.12); }
         100% { transform: scale(1); }
       }
+    }
+
+    .round-progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 0.4rem;
+    }
+
+    .round-progress-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #FFC700, #FF7700);
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 380ms ease-out;
+      transition-timing-function: var(--ease-bounce);
     }
 
     /* Animated Progress Bar */
@@ -806,8 +951,48 @@
     }
 
     .ans-btn.is-wrong-pick {
-      opacity: 0.65;
-      box-shadow: 0 0 0 3px #FFD1D9, 0 4px 0 rgba(0, 0, 0, 0.35);
+      background: #9E142B !important;
+      opacity: 0.92;
+      box-shadow: 0 0 0 3px #FF8FA3, 0 4px 0 #5C0816 !important;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .question-card.is-entering {
+        animation: questionPop 420ms ease-out both;
+        animation-timing-function: var(--ease-bounce);
+      }
+      @keyframes questionPop {
+        from { opacity: 0; transform: translateY(10px) scale(0.97); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .ans-btn.is-entering {
+        animation: ansCascade 380ms ease-out both;
+        animation-timing-function: var(--ease-bounce);
+        animation-delay: calc(var(--btn-i, 0) * 50ms);
+      }
+      @keyframes ansCascade {
+        from { opacity: 0; transform: translateY(14px) scale(0.96); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .ans-btn.is-correct {
+        animation: correctPop 520ms ease-out both;
+        animation-timing-function: var(--ease-spring);
+      }
+      @keyframes correctPop {
+        0% { transform: scale(0.96); }
+        50% { transform: scale(1.03); }
+        100% { transform: scale(1); }
+      }
+      .ans-btn.is-wrong-pick {
+        animation: wrongShake 380ms ease-out both;
+      }
+      @keyframes wrongShake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-7px); }
+        45% { transform: translateX(6px); }
+        70% { transform: translateX(-4px); }
+        88% { transform: translateX(2px); }
+      }
     }
 
     .ans-shape {
@@ -894,6 +1079,64 @@
       font-size: 0.95rem;
       font-weight: 700;
       color: rgba(255, 255, 255, 0.94);
+    }
+
+    .feedback-head-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      width: 100%;
+    }
+
+    .feedback-explain {
+      width: 100%;
+      margin-top: 0.25rem;
+      padding: 0.85rem 1rem;
+      border-radius: 14px;
+      background: rgba(15, 4, 42, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      font-size: 0.92rem;
+      line-height: 1.48;
+      color: #FFFFFF;
+    }
+
+    .feedback-explain-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    .feedback-explain-icon {
+      flex-shrink: 0;
+      font-size: 1rem;
+      line-height: 1.35;
+    }
+
+    .feedback-explain-row strong {
+      color: #FFE699;
+    }
+
+    .review-explain {
+      margin-top: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      background: #F4F1FA;
+      border-left: 3px solid var(--bg-mid);
+      color: #2E2945;
+      font-size: 0.84rem;
+      line-height: 1.48;
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+    }
+
+    .review-explain strong {
+      color: var(--bg-deep);
     }
 
     .btn-next {
@@ -1418,6 +1661,33 @@
             </div>
           </fieldset>
 
+          <div class="config-row-split">
+            <div>
+              <label class="config-label" for="week-filter" data-i18n="weekFilterLabel">Semana / Tema</label>
+              <select id="week-filter" class="config-select">
+                <option value="all" data-i18n="weekAll">Todas las semanas (1–11)</option>
+                <option value="Week 1">Week 1 · Roots of Trauma (Q1–Q3)</option>
+                <option value="Week 2">Week 2 · Stress Physiology (Q4–Q10)</option>
+                <option value="Week 3">Week 3 · Psychological Trauma (Q11–Q19)</option>
+                <option value="Week 4">Week 4 · Neurobiology (Q20–Q28)</option>
+                <option value="Week 5">Week 5 · Psychiatric Disorders (Q29–Q32)</option>
+                <option value="Week 6">Week 6 · Treatments (Q33–Q41)</option>
+                <option value="Week 7">Week 7 · Salutogenic Approach (Q42–Q48)</option>
+                <option value="Week 8">Week 8 · Trauma-Informed Care (Q49–Q55)</option>
+                <option value="Week 9">Week 9 · Stabilization &amp; Safety (Q56–Q66)</option>
+                <option value="Week 10">Week 10 · Recovery Therapy (Q67–Q76)</option>
+                <option value="Week 11">Week 11 · Ethics &amp; Self-Care (Q77–Q100)</option>
+              </select>
+            </div>
+            <div>
+              <span class="config-label" data-i18n="shuffleAnsTitle">Opciones dinámicas</span>
+              <label class="toggle-chip">
+                <span data-i18n="shuffleAnsLabel">🎲 Mezclar opciones</span>
+                <input type="checkbox" id="shuffle-answers" checked>
+              </label>
+            </div>
+          </div>
+
           <button type="button" id="btn-start-quiz" class="btn btn-start" data-i18n="btnStart">
             ▶ ¡Comenzar Quiz!
           </button>
@@ -1433,11 +1703,18 @@
         <div class="hud-pill" id="hud-progress">Pregunta 1 / 10</div>
 
         <div class="hud-center-stats">
-          <div class="hud-pill" id="hud-score">🏆 0 pts</div>
+          <div class="hud-score-wrap">
+            <div class="hud-pill" id="hud-score">🏆 0 pts</div>
+            <div class="hud-score-delta" id="hud-score-delta" aria-hidden="true">+850 pts</div>
+          </div>
           <div class="hud-pill streak-pill" id="hud-streak" hidden>🔥 Racha x2</div>
         </div>
 
         <div class="hud-pill" id="hud-mode-label">⏱ Clásico</div>
+      </div>
+
+      <div class="round-progress-track" aria-hidden="true">
+        <div id="round-progress-fill" class="round-progress-fill"></div>
       </div>
 
       <div class="timer-bar-track" aria-hidden="true">
@@ -1463,49 +1740,49 @@
       </div>
 
       <div id="answers-grid" class="answers-grid" role="group" aria-label="Opciones de respuesta">
-        <button type="button" class="ans-btn ans-btn--red" data-index="0">
+        <button type="button" class="ans-btn ans-btn--red" data-index="0" style="--btn-i:0">
           <span class="ans-shape" aria-hidden="true">▲</span>
           <span class="ans-text">Opción 1</span>
           <span class="ans-kbd" aria-hidden="true">1</span>
           <span class="ans-status-badge" aria-hidden="true"></span>
         </button>
 
-        <button type="button" class="ans-btn ans-btn--blue" data-index="1">
+        <button type="button" class="ans-btn ans-btn--blue" data-index="1" style="--btn-i:1">
           <span class="ans-shape" aria-hidden="true">◆</span>
           <span class="ans-text">Opción 2</span>
           <span class="ans-kbd" aria-hidden="true">2</span>
           <span class="ans-status-badge" aria-hidden="true"></span>
         </button>
 
-        <button type="button" class="ans-btn ans-btn--yellow" data-index="2">
+        <button type="button" class="ans-btn ans-btn--yellow" data-index="2" style="--btn-i:2">
           <span class="ans-shape" aria-hidden="true">●</span>
           <span class="ans-text">Opción 3</span>
           <span class="ans-kbd" aria-hidden="true">3</span>
           <span class="ans-status-badge" aria-hidden="true"></span>
         </button>
 
-        <button type="button" class="ans-btn ans-btn--green" data-index="3">
+        <button type="button" class="ans-btn ans-btn--green" data-index="3" style="--btn-i:3">
           <span class="ans-shape" aria-hidden="true">■</span>
           <span class="ans-text">Opción 4</span>
           <span class="ans-kbd" aria-hidden="true">4</span>
           <span class="ans-status-badge" aria-hidden="true"></span>
         </button>
 
-        <button type="button" class="ans-btn ans-btn--purple" data-index="4" hidden>
+        <button type="button" class="ans-btn ans-btn--purple" data-index="4" style="--btn-i:4" hidden>
           <span class="ans-shape" aria-hidden="true">★</span>
           <span class="ans-text">Opción 5</span>
           <span class="ans-kbd" aria-hidden="true">5</span>
           <span class="ans-status-badge" aria-hidden="true"></span>
         </button>
 
-        <button type="button" class="ans-btn ans-btn--teal" data-index="5" hidden>
+        <button type="button" class="ans-btn ans-btn--teal" data-index="5" style="--btn-i:5" hidden>
           <span class="ans-shape" aria-hidden="true">⬢</span>
           <span class="ans-text">Opción 6</span>
           <span class="ans-kbd" aria-hidden="true">6</span>
           <span class="ans-status-badge" aria-hidden="true"></span>
         </button>
 
-        <button type="button" class="ans-btn ans-btn--orange" data-index="6" hidden>
+        <button type="button" class="ans-btn ans-btn--orange" data-index="6" style="--btn-i:6" hidden>
           <span class="ans-shape" aria-hidden="true">▼</span>
           <span class="ans-text">Opción 7</span>
           <span class="ans-kbd" aria-hidden="true">7</span>
@@ -1514,13 +1791,16 @@
       </div>
 
       <div id="feedback-banner" class="feedback-banner" hidden role="status">
-        <div>
-          <div id="feedback-title" class="feedback-title">Correct!</div>
-          <p id="feedback-sub" class="feedback-sub">+850 pts (+100 bono de racha)</p>
+        <div class="feedback-head-row">
+          <div>
+            <div id="feedback-title" class="feedback-title">Correct!</div>
+            <p id="feedback-sub" class="feedback-sub">+850 pts (+100 bono de racha)</p>
+          </div>
+          <button type="button" id="btn-next-question" class="btn btn-next">
+            Siguiente Pregunta → <span style="opacity:0.65; font-size:0.82em;">[Enter]</span>
+          </button>
         </div>
-        <button type="button" id="btn-next-question" class="btn btn-next">
-          Siguiente Pregunta → <span style="opacity:0.65; font-size:0.82em;">[Enter]</span>
-        </button>
+        <div id="feedback-explain" class="feedback-explain" hidden></div>
       </div>
     </section>
 
@@ -1901,7 +2181,7 @@
             'Avoidance & intrusion',
             'Intrusion & numbing',
             'Numbing and avoidance',
-            'Avoidance & intrusion',
+            'Hyperarousal & intrusion',
             'None of the above'
           ],
           correctIndices: [2],
@@ -1959,7 +2239,7 @@
           meta: 'Q35 · Week 6',
           question: '________ developed the tri-phasic model.',
           answers: ['Charcot', 'Janet', 'Wolpe', 'Herman', 'Freud'],
-          correctIndices: [1],
+          correctIndices: [3],
           timeLimit: 20
         },
         {
@@ -2589,6 +2869,535 @@
       ];
 
       /* ========================================================================
+         1B. BILINGUAL EXPLANATIONS (Q1–Q100) & DISTRACTOR NOTES
+         ======================================================================== */
+      const EXPLANATIONS = {
+        Q1: {
+          es: 'Históricamente, la histeria se atribuyó a las tres ideas: fluidos retenidos en el útero, un "útero errante" y privación sexual.',
+          en: 'Historically, hysteria was attributed to all three beliefs: retained uterine fluids, a wandering uterus, and sexual deprivation.'
+        },
+        Q2: {
+          es: 'Sigmund Freud propuso inicialmente que la histeria provenía de abuso sexual infantil (teoría de la seducción), pero luego se retractó.',
+          en: 'Sigmund Freud initially proposed that hysteria stemmed from childhood sexual abuse (seduction theory) and later recanted.'
+        },
+        Q3: {
+          es: 'Desde la Primera Guerra Mundial hasta Vietnam, los síntomas traumáticos en soldados solían estigmatizarse como debilidad, cobardía o enfermedad mental previa.',
+          en: 'From WWI through Vietnam, trauma symptoms in soldiers were widely stigmatized as weakness, cowardice, or preexisting mental illness.'
+        },
+        Q4: {
+          es: 'El sistema nervioso simpático moviliza la energía y los sistemas de supervivencia del cuerpo ante el peligro.',
+          en: 'The sympathetic nervous system manages the body’s energy mobilization and survival systems under threat.'
+        },
+        Q5: {
+          es: 'El sistema simpático-adrenomedular (SAM) libera adrenalina rápidamente para afrontar estresores inmediatos.',
+          en: 'The Sympathetic-Adrenomedullary (SAM) system rapidly releases adrenaline to handle immediate stressors.'
+        },
+        Q6: {
+          es: 'El eje Hipotalámico-Hipofisario-Adrenal (HPA) libera cortisol para sostener la respuesta ante estresores prolongados o crónicos.',
+          en: 'The Hypothalamic-Pituitary-Adrenal (HPA) axis releases cortisol to manage prolonged or chronic stressors.'
+        },
+        Q7: {
+          es: 'La respiración lenta (sobre todo exhalar largo) estimula el nervio vago, reduce el ritmo cardíaco y fortalece la resiliencia.',
+          en: 'Slow breathwork (especially extended exhalations) stimulates the vagus nerve, slows heart rate, and builds resilience.'
+        },
+        Q8: {
+          es: 'El sistema nervioso simpático prepara al cuerpo para la defensa activa: lucha o huida (fight or flight).',
+          en: 'The sympathetic nervous system supplies energy for active defense: fight or flight (not recovery or shut-down).'
+        },
+        Q9: {
+          es: 'La amígdala posee una "vía rápida" (low road) subcortical que activa el sistema de defensa antes de que la corteza razone el estímulo.',
+          en: 'The amygdala has a fast subcortical "low road" pathway that triggers defense systems before conscious cortical processing.'
+        },
+        Q10: {
+          es: 'Cuando no hay escape posible, la rama vagal dorsal activa el apagado o inmovilización (shut-down).',
+          en: 'Under inescapable threat, the dorsal vagal system triggers immobilization and physiological shut-down.'
+        },
+        Q11: {
+          es: 'Es falso: también puede surgir trauma de forma indirecta (estrés traumático secundario, contagio emocional o trauma epigenético).',
+          en: 'False: trauma symptoms can also develop indirectly through secondary traumatic stress, emotional contagion, or epigenetics.'
+        },
+        Q12: {
+          es: '"Traumagénesis" significa literalmente el origen, etiología o causa que da lugar al trauma.',
+          en: '"Traumagenesis" literally refers to the etiology or root cause of how trauma develops.'
+        },
+        Q13: {
+          es: 'Es falso: el trauma no es el evento externo en sí, sino la herida o alteración interna que deja en el sistema nervioso y la psique.',
+          en: 'False: in this framework, trauma is not the external event itself, but the lasting wound/injury left on the nervous system.'
+        },
+        Q14: {
+          es: 'El estrés traumático puede modificar la neuroplasticidad y reescribir los circuitos del sistema nervioso en torno a la amenaza.',
+          en: 'Traumatic stress can alter neuroplasticity and rewrite nervous-system neurocircuitry around threat detection.'
+        },
+        Q15: {
+          es: 'Es falso: el enfoque informado en trauma ve esos síntomas como respuestas adaptativas de supervivencia, no como enfermedad ni intención maliciosa.',
+          en: 'False: trauma-informed professionals view symptoms as adaptive survival responses/injuries, not disease or intentionality.'
+        },
+        Q16: {
+          es: 'Vivir el evento traumático en carne propia corresponde al estrés traumático primario.',
+          en: 'Experiencing a traumatic event firsthand is classified as primary traumatic stress.'
+        },
+        Q17: {
+          es: 'Escuchar o presenciar indirectamente el trauma de otra persona se clasifica como estrés traumático secundario.',
+          en: 'Hearing about or indirectly absorbing someone else’s trauma is classified as secondary traumatic stress.'
+        },
+        Q18: {
+          es: 'El contagio emocional ocurre mediante empatía somática: el cuerpo sincroniza estados fisiológicos con la otra persona.',
+          en: 'Emotional contagion occurs through somatic empathy, as your nervous system mirrors another person’s physiological state.'
+        },
+        Q19: {
+          es: 'El trauma epigenético implica cambios en la expresión genética por estrés severo que pueden transmitirse a futuras generaciones.',
+          en: 'Epigenetic trauma involves stress-related shifts in gene expression that can be passed on to future generations.'
+        },
+        Q20: {
+          es: 'Ante peligro extremo, el cuerpo apaga sistemas de mantenimiento (digestión, inmunidad) para desviar toda la energía a sobrevivir.',
+          en: 'During extreme threat, the body pauses maintenance systems (digestion, repair) to divert energy toward survival defenses.'
+        },
+        Q21: {
+          es: 'Los cócteles neuroquímicos y hormonales del estrés traumático producen cambios reales en la estructura y función del sistema nervioso.',
+          en: 'Surges of stress hormones and neurochemicals during trauma create measurable structural and functional nervous-system changes.'
+        },
+        Q22: {
+          es: 'Detonantes sensoriales parecidos al trauma pasado activan recuerdos implícitos como si el peligro estuviera ocurriendo ahora.',
+          en: 'Environmental cues resembling past trauma can trigger implicit memory errors, making the brain react as if danger is present.'
+        },
+        Q23: {
+          es: 'Entrenar demasiado el sistema de alarma vuelve más rápidas las reacciones defensivas, pero reduce la ventana de tolerancia.',
+          en: 'Repeatedly activating the security system speeds up defensive reactions while narrowing your window of tolerance.'
+        },
+        Q24: {
+          es: 'La red de saliencia (salience network) detecta y prioriza los estímulos más relevantes para nuestra seguridad inmediata.',
+          en: 'The salience network filters and focuses attention on stimuli most relevant to immediate safety.'
+        },
+        Q25: {
+          es: 'La corteza prefrontal orbital evalúa las consecuencias de nuestras acciones y ayuda a regular los impulsos emocionales.',
+          en: 'The orbital prefrontal cortex evaluates the consequences of our actions and regulates emotional impulses.'
+        },
+        Q26: {
+          es: 'La corteza prefrontal dorsolateral organiza la secuencia temporal y nos da sentido del tiempo (pasado vs. presente).',
+          en: 'The dorsolateral prefrontal cortex supports executive sequencing and gives us a sense of time.'
+        },
+        Q27: {
+          es: 'Según la teoría polivagal, el sistema vagal ventral regula el compromiso social, la calma y la conexión segura.',
+          en: 'In Polyvagal Theory, the ventral vagal complex drives the social engagement system and calm connection.'
+        },
+        Q28: {
+          es: 'Es falso: la psiquiatría tradicional se ha enfocado históricamente en diagnosticar patología más que en cultivar bienestar positivo.',
+          en: 'False: traditional psychiatry has historically emphasized diagnosing pathology rather than cultivating positive mental health.'
+        },
+        Q29: {
+          es: 'El grupo de síntomas llamado "constricción" se dividió en embotamiento (numbing) y evitación (avoidance).',
+          en: 'The constriction symptom cluster was split into two categories: emotional numbing and avoidance.'
+        },
+        Q30: {
+          es: 'Es falso: los pensamientos, sueños y recuerdos recurrentes pertenecen a la intrusión, no a la hiperactivación (hyperarousal).',
+          en: 'False: recurring thoughts, dreams, and flashbacks belong to intrusion, not hyperarousal (hypervigilance/startle).'
+        },
+        Q31: {
+          es: 'Esquivar sonidos, olores o lugares asociados al trauma corresponde al grupo de síntomas de evitación (avoidance).',
+          en: 'Evading sounds, smells, or reminders tied to the traumatic event defines the avoidance cluster.'
+        },
+        Q32: {
+          es: 'Los flashbacks y reexperimentaciones involuntarias forman parte del grupo de síntomas de intrusión.',
+          en: 'Flashbacks and involuntary re-experiencing are hallmark features of the intrusion symptom cluster.'
+        },
+        Q33: {
+          es: 'Es falso: "Traumatic stress injury" no es un diagnóstico oficial del DSM-5 (el DSM-5 incluye TEPT y Trastorno de Estrés Agudo).',
+          en: 'False: "Traumatic stress injury" is not an official DSM-5 diagnosis (the DSM-5 uses PTSD, Acute Stress Disorder, etc.).'
+        },
+        Q34: {
+          es: 'Joseph Wolpe desarrolló la desensibilización sistemática, base directa de las terapias de exposición actuales.',
+          en: 'Joseph Wolpe pioneered systematic desensitization, directly shaping modern exposure therapy.'
+        },
+        Q35: {
+          es: 'Judith Herman formalizó el modelo trifásico moderno de recuperación del trauma (seguridad, recuerdo/duelo y reconexión).',
+          en: 'Judith Herman formalized the modern tri-phasic model of trauma recovery (Safety, Remembrance/Mourning, Reconnection).'
+        },
+        Q36: {
+          es: 'Las guías clínicas del VA/DoD recomiendan la terapia cognitivo-conductual enfocada en el trauma para veteranos con TEPT.',
+          en: 'The VA/DoD guidelines recommend trauma-focused cognitive behavioral therapies as first-line treatment for PTSD.'
+        },
+        Q37: {
+          es: 'Francine Shapiro creó la terapia EMDR (Desensibilización y Reprocesamiento por Movimientos Oculares).',
+          en: 'Francine Shapiro developed EMDR (Eye Movement Desensitization and Reprocessing).'
+        },
+        Q38: {
+          es: 'Es falso: EMDR exige primero habilidades de estabilización y autorregulación antes de procesar memorias traumáticas.',
+          en: 'False: EMDR requires building self-regulation and stabilization skills before trauma memory processing.'
+        },
+        Q39: {
+          es: 'TF-CBT (Terapia Cognitivo-Conductual Enfocada en el Trauma) cuenta con el mayor respaldo científico en población infantil.',
+          en: 'Trauma-Focused CBT (TF-CBT) has the strongest empirical research support for treating traumatized children.'
+        },
+        Q40: {
+          es: 'Los modelos TCC (CBT) buscan identificar y modificar pensamientos distorsionados y conductas de evitación poco útiles.',
+          en: 'CBT models for PTSD focus on changing unhelpful cognitive patterns and avoidance behaviors.'
+        },
+        Q41: {
+          es: 'Es falso: TF-CBT incluye expresamente entrenamiento en relajación, regulación emocional y afrontamiento desde sus primeras fases.',
+          en: 'False: TF-CBT explicitly requires self-regulation, relaxation, and affective modulation skills before trauma narration.'
+        },
+        Q42: {
+          es: 'Es falso: el enfoque salutogénico busca recursos y salud, mientras que el DSM-5 clasifica patologías y trastornos.',
+          en: 'False: the salutogenic approach focuses on health and resources, contrasting with the DSM-5’s pathogenic/disorder focus.'
+        },
+        Q43: {
+          es: 'Para Antonovsky, el sentido de coherencia tiene tres pilares: comprensible, manejable (manageable) y significativo.',
+          en: 'In Antonovsky’s model, coherence rests on three pillars: comprehensible, manageable, and meaningful.'
+        },
+        Q44: {
+          es: 'Cuando la vida tiene sentido emocional y propósito, se refleja el componente de significatividad (meaningfulness).',
+          en: 'Having emotional purpose and value in life represents the meaningfulness component of coherence.'
+        },
+        Q45: {
+          es: 'La salutogénesis se centra en las fortalezas, recursos internos e historias de competencia de la persona.',
+          en: 'A salutogenic perspective highlights people’s resilience, inner resources, and stories of competency.'
+        },
+        Q46: {
+          es: 'Los modelos tradicionales usan una mentalidad de "reparar lo roto" enfocada en síntomas agudos y patología.',
+          en: 'Traditional medical models rely on a "fix-it mentality" focused on fixing acute symptoms and pathology.'
+        },
+        Q47: {
+          es: 'Es falso: el DSM-5 usa un enfoque patogénico basado en síntomas y criterios diagnósticos, no salutogénico.',
+          en: 'False: the DSM-5 uses a pathogenic, disorder-classification framework rather than a salutogenic one.'
+        },
+        Q48: {
+          es: 'El rol informado en trauma es ayudar a la persona a construir recursos internos propios para su recuperación.',
+          en: 'A trauma-informed professional helps survivors build internal regulation and resilience resources for recovery.'
+        },
+        Q49: {
+          es: 'Para transmitir esperanza genuina (expectativa positiva), primero debes creer firmemente que la recuperación es posible.',
+          en: 'To communicate genuine hope, the clinician must first hold the belief that clients are capable of recovery.'
+        },
+        Q50: {
+          es: 'Explicar en detalle cómo será el proceso terapéutico reduce la incertidumbre y crea un entorno seguro.',
+          en: 'Explaining the therapeutic process clearly increases predictability and fosters emotional safety.'
+        },
+        Q51: {
+          es: 'Es falso: creer que el cliente mejorará transmite esperanza; la confiabilidad y transparencia se muestran con honestidad y coherencia.',
+          en: 'False: believing the client will improve conveys hope; trustworthiness and transparency come from honesty and clarity.'
+        },
+        Q52: {
+          es: 'Es falso: la autorrevelación breve y centrada en el cliente puede ser ética y útil si fortalece la alianza terapéutica.',
+          en: 'False: thoughtful, client-centered self-disclosure can be ethical when it serves the client’s therapeutic process.'
+        },
+        Q53: {
+          es: 'Los principios informados en trauma reconocen al cliente como experto en su experiencia y promueven la colaboración mutua.',
+          en: 'Trauma-informed care views the survivor as the expert on their lived experience and partners collaboratively.'
+        },
+        Q54: {
+          es: 'Es falso: el sexto principio es la sensibilidad cultural, histórica y de género (empoderamiento, voz y elección es el quinto).',
+          en: 'False: the 6th principle is Cultural, Historical, and Gender Issues (Empowerment, Voice, and Choice is the 5th).'
+        },
+        Q55: {
+          es: 'La colaboración y mutualidad rompen la jerarquía tradicional donde "solo el profesional sabe" y comparten el poder.',
+          en: 'Collaboration and mutuality replace top-down expert hierarchies with shared decision-making.'
+        },
+        Q56: {
+          es: 'Es falso: en lugar de intentar eliminar "malas conductas", se comprende que son estrategias de supervivencia y se crea seguridad.',
+          en: 'False: trauma-informed care understands challenging behaviors as survival adaptations and focuses on safety and regulation.'
+        },
+        Q57: {
+          es: 'La primera tarea absoluta para lograr estabilidad es crear un ambiente de seguridad física y emocional.',
+          en: 'Creating a physically and emotionally safe environment is always the first task in stabilization.'
+        },
+        Q58: {
+          es: 'Es falso: el mindfulness no prohíbe pensar en el pasado; enseña a observar pensamientos y sensaciones presentes sin juzgar.',
+          en: 'False: mindfulness doesn’t forbid thoughts of the past—it notices present experience with non-judgmental awareness.'
+        },
+        Q59: {
+          es: 'La confianza depende directamente de la previsibilidad y consistencia en el trato y los acuerdos.',
+          en: 'Predictability and consistency form the practical foundation of psychological trust.'
+        },
+        Q60: {
+          es: 'Es falso: el grounding (anclaje) conecta con el entorno presente ante disociación/flashbacks; no es una técnica de relajación profunda.',
+          en: 'False: grounding anchors attention to present sensory reality (for dissociation/flashbacks), unlike deep relaxation.'
+        },
+        Q61: {
+          es: 'El tono de voz, postura y estilo de comunicación activan señales de seguridad o de amenaza en el sistema nervioso del otro.',
+          en: 'Your tone, posture, and communication style directly cue safety or defense in the receiver’s nervous system.'
+        },
+        Q62: {
+          es: 'Según Gottman, aceptar responsabilidad total o parcial desarma la actitud defensiva y abre el diálogo.',
+          en: 'In Gottman’s communication framework, accepting full or partial responsibility is the antidote to defensiveness.'
+        },
+        Q63: {
+          es: 'Es falso: la exhalación (no la inhalación) activa el freno vagal parasimpático que relaja el cuerpo.',
+          en: 'False: it is the exhalation—not the inhalation—that engages parasympathetic vagal braking and relaxes the body.'
+        },
+        Q64: {
+          es: 'Si la persona solo logra regularse junto al terapeuta, se genera dependencia en lugar de autonomía duradera.',
+          en: 'If survivors can only regulate in the clinician’s presence, it creates dependency instead of lasting self-efficacy.'
+        },
+        Q65: {
+          es: 'En un inicio suave (gentle startup): 1) habla en primera persona sobre tus emociones, 2) describe la situación sin culpar, 3) pide una necesidad positiva.',
+          en: 'In a gentle startup: (1) use "I" statements for feelings, (2) describe the situation without blaming, (3) state a positive need.'
+        },
+        Q66: {
+          es: 'Es falso: los modelos estructurados (no los no estructurados) brindan mayor previsibilidad, seguridad y consistencia.',
+          en: 'False: structured models—not unstructured ones—enhance predictability, reliability, and consistent outcomes.'
+        },
+        Q67: {
+          es: 'El entrenamiento guiado de autorregulación dentro de sesión inicia en la fase de Psicoeducación y Autorregulación.',
+          en: 'In-session self-regulation coaching formally begins in the Psychoeducation and Self-Regulation phase.'
+        },
+        Q68: {
+          es: 'Combinar autorregulación con estímulos adversos leves comienza en Psicoeducación y Autorregulación, antes de la exposición profunda.',
+          en: 'Pairing self-regulation with mild adverse stimuli begins in Psychoeducation and Self-Regulation before full trauma exposure.'
+        },
+        Q69: {
+          es: 'El Proceso de Tratamiento Informado explica de entrada el inicio, desarrollo y cierre del servicio para dar claridad.',
+          en: 'The Informed Treatment Process explains the beginning, middle, and end of services so clients know what to expect.'
+        },
+        Q70: {
+          es: 'La Fase Uno (Preparación y Construcción de Relación) prioriza transparencia, límites claros y previsibilidad.',
+          en: 'Phase One (Preparation and Relationship Building) establishes transparency, safety, and predictability.'
+        },
+        Q71: {
+          es: 'Es falso: modelar y practicar la autorregulación en sesión ayuda a co-regular al cliente y cuida al profesional.',
+          en: 'False: practicing self-regulation during sessions models skills for the client and supports co-regulation.'
+        },
+        Q72: {
+          es: 'Es falso: las amenazas reales del entorno son "outside danger"; "inside danger" se refiere a alarmas o memorias internas cuando ya estás a salvo.',
+          en: 'False: real external threats are "outside danger"; "inside danger" refers to internal threat signals when objectively safe.'
+        },
+        Q73: {
+          es: 'Antes de pasar a la Fase Dos, el cliente necesita distinguir entre estar objetivamente seguro ("am safe") y sentirse seguro ("feel safe").',
+          en: 'Before Phase Two trauma processing, clients must differentiate objective safety ("am safe") from felt safety ("feel safe").'
+        },
+        Q74: {
+          es: 'La exposición narrativa a los recuerdos traumáticos mientras se mantiene la regulación ocurre en Integración y Desensibilización.',
+          en: 'Confronting and narrating traumatic memories while self-regulating occurs during Integration and Desensitization.'
+        },
+        Q75: {
+          es: 'El estudio ACE demostró una sólida relación entre experiencias adversas en la infancia y mayor riesgo de problemas de salud física y mental.',
+          en: 'The ACE study revealed a strong dose-response link between childhood trauma and poor physical and mental health.'
+        },
+        Q76: {
+          es: 'Integrar una memoria traumática requiere procesarla en un estado de atención plena y relajación, evitando revivirla desregulado.',
+          en: 'Integrating trauma memory requires processing the narrative in a mindful, regulated state rather than re-traumatizing repetition.'
+        },
+        Q77: {
+          es: 'Negar información del cliente a un colega que no participa en su plan de tratamiento aplica el estándar ético de confidencialidad.',
+          en: 'Withholding client details from a colleague outside the treatment team upholds confidentiality.'
+        },
+        Q78: {
+          es: 'Es falso: la experiencia técnica jamás sustituye los estándares éticos; la ética es indispensable para no dañar.',
+          en: 'False: clinical expertise never replaces ethical standards; strong ethics are always required to prevent harm.'
+        },
+        Q79: {
+          es: 'Ante una amenaza grave e inminente contra una víctima identificable (tiroteo planeado), aplica el deber de advertir (duty to warn).',
+          en: 'A specific, imminent threat of violence toward an identifiable third party triggers the ethical and legal duty to warn.'
+        },
+        Q80: {
+          es: 'El abuso físico y emocional continuo hacia un menor activa la obligación legal de reporte obligatorio (mandated reporting).',
+          en: 'Ongoing physical and emotional abuse of a minor requires immediate mandated reporting to protective authorities.'
+        },
+        Q81: {
+          es: '"Primero, no hacer daño" resume el principio de beneficencia y no maleficencia.',
+          en: '"First, do no harm" is the core maxim of non-maleficence (paired with beneficence—acting for the client’s good).'
+        },
+        Q82: {
+          es: 'Rechazar casos para los cuales no tienes formación específica ni supervisión respeta tu alcance de práctica (scope of practice).',
+          en: 'Declining to treat areas outside your specialized training without supervision protects your scope of practice.'
+        },
+        Q83: {
+          es: 'Los límites profesionales (professional boundaries) regulan la dinámica interpersonal apropiada entre profesional y cliente.',
+          en: 'Professional boundaries define appropriate interpersonal limits and roles in the client-clinician relationship.'
+        },
+        Q84: {
+          es: 'Recomendar o vender suplementos vitamínicos excede la formación y licencia de salud mental, violando el alcance de práctica.',
+          en: 'Recommending or selling nutritional supplements steps outside mental health training and violates scope of practice.'
+        },
+        Q85: {
+          es: 'Ofrecer o vender suplementos médicos desde un rol de salud mental viola el alcance de práctica (scope of practice).',
+          en: 'Advising on or selling vitamin supplements outside your mental health licensure violates scope of practice.'
+        },
+        Q86: {
+          es: 'Empatizar intensamente sin límites somáticos puede generar desgaste por empatía y afectar la salud del profesional.',
+          en: 'Sustained empathic resonance without somatic self-care places the practitioner’s own health at risk.'
+        },
+        Q87: {
+          es: 'La empatía no es solo psicológica: incluye componentes somáticos (corporales y autonómicos).',
+          en: 'Empathy involves not just psychological cognition, but somatic (bodily and autonomic) resonance.'
+        },
+        Q88: {
+          es: 'Las neuronas espejo explican cómo el cerebro simula internamente las acciones y emociones que observa en otros.',
+          en: 'Mirror neurons fire both when acting and when observing others, offering the main biological explanation for empathy.'
+        },
+        Q89: {
+          es: 'El escaneo corporal ("wet noodle") consiste en detectar tensión muscular en el cuerpo y relajarla intencionalmente.',
+          en: 'The body scan ("wet noodle") focuses on noticing muscle tension across the body and intentionally releasing it.'
+        },
+        Q90: {
+          es: 'El programa PERT enseña 6 áreas clave de resiliencia y bienestar.',
+          en: 'The PERT resilience program teaches 6 core areas of resilience and well-being.'
+        },
+        Q91: {
+          es: 'Es falso: la empatía es tanto psicológica como fisiológica/somática.',
+          en: 'False: empathy is not purely psychological—it also involves somatic and nervous-system responses.'
+        },
+        Q92: {
+          es: 'Imitar la respiración rápida y superficial del paciente activa tu sistema nervioso simpático (respuesta de alerta).',
+          en: 'Mimicking a client’s rapid, shallow breathing signals threat and activates your sympathetic nervous system.'
+        },
+        Q93: {
+          es: 'Imitar un gesto triste o colapso postural activa la vía del nervio vago dorsal (retraimiento/apagado).',
+          en: 'Mimicking a sad frown or collapsed posture activates dorsal vagal withdrawal/shutdown pathways.'
+        },
+        Q94: {
+          es: 'Sentarte derecho (sit up straight) rompe el contagio postural depresivo y desincroniza tu sistema nervioso del del cliente.',
+          en: 'Sitting up straight breaks somatic mirroring of collapse/depression and helps desynchronize your nervous system.'
+        },
+        Q95: {
+          es: 'Practicar autorregulación "en vivo" durante la sesión evita que las emociones del cliente secuestren tu sistema nervioso.',
+          en: 'Practicing in-vivo self-regulation during sessions protects your nervous system from being hijacked by client distress.'
+        },
+        Q96: {
+          es: 'La neurocepción es el escaneo inconsciente del sistema nervioso buscando señales de seguridad o peligro.',
+          en: 'Neuroception is the nervous system’s unconscious process of scanning for cues of safety or danger.'
+        },
+        Q97: {
+          es: 'La sustancia gris periacueductal (Periaqueductal gray) funciona como el sistema de encendido que activa el sistema de seguridad.',
+          en: 'The periaqueductal gray (PAG) functions as the ignition system that activates the body’s defense/security system.'
+        },
+        Q98: {
+          es: 'La hipersensibilidad crónica del sistema de alarma se debe a cambios estructurales y funcionales en el cerebro tras el trauma.',
+          en: 'Chronic alarm hypersensitivity results from lasting structural and functional changes in the brain.'
+        },
+        Q99: {
+          es: 'Es falso: el shock ineludible interrumpe la comunicación tálamo-cortical normal; no la hace oscilar en unión armónica.',
+          en: 'False: inescapable shock disrupts thalamic-cortical communication and integration rather than uniting them smoothly.'
+        },
+        Q100: {
+          es: 'Es falso: nunca debe iniciarse la exposición antes de que el cliente domine habilidades de mindfulness y autorregulación.',
+          en: 'False: exposure must never begin before the client develops mindfulness and self-regulation skills.'
+        }
+      };
+
+      const DISTRACTOR_NOTES = {
+        'dorsal vagal system': {
+          es: 'El sistema vagal dorsal corresponde a la respuesta de apagado o inmovilización (shut-down/freeze), no al concepto preguntado aquí.',
+          en: 'The dorsal vagal system governs physiological shut-down/immobilization rather than this role.'
+        },
+        'dorsal vagus nerve': {
+          es: 'El nervio vago dorsal se asocia con el apagado, colapso o tristeza profunda, no con la respuesta activadora.',
+          en: 'The dorsal vagus nerve is linked with shutdown, collapse, or sadness rather than sympathetic activation.'
+        },
+        'amygdala': {
+          es: 'La amígdala detecta peligro rápidamente ("low road"), pero en esta pregunta el papel clave corresponde a la respuesta correcta.',
+          en: 'The amygdala rapidly detects threat ("low road"), but this question asks about a different mechanism.'
+        },
+        'reticular activating system': {
+          es: 'El sistema activador reticular regula el estado de vigilia y alerta general, no la función específica descrita.',
+          en: 'The reticular activating system regulates general arousal and wakefulness, not the specific mechanism asked here.'
+        },
+        'hippocampus': {
+          es: 'El hipocampo se encarga de contextualizar y consolidar recuerdos en tiempo y espacio, no de esta función.',
+          en: 'The hippocampus contextualizes memories in time and space rather than performing this role.'
+        },
+        'ventral vagal': {
+          es: 'El sistema vagal ventral regula la calma, seguridad y conexión social, no la defensa ni el apagado.',
+          en: 'The ventral vagal system governs calm social engagement rather than threat defense or shutdown.'
+        },
+        'ventral vagal system': {
+          es: 'El sistema vagal ventral regula la calma y la conexión social, no la respuesta de estrés o apagado.',
+          en: 'The ventral vagal system supports calm social engagement rather than stress or shutdown.'
+        },
+        'sympathetic nervous system': {
+          es: 'El sistema nervioso simpático activa energía para luchar o huir, pero aquí se describe otra función o sistema.',
+          en: 'The sympathetic nervous system mobilizes fight-or-flight energy, which differs from what this question asks.'
+        },
+        'parasympathetic nervous system': {
+          es: 'El sistema parasimpático engloba descanso/digestión o apagado dorsal, distinto al proceso específico preguntado.',
+          en: 'The parasympathetic system broadly covers rest/digest or dorsal shutdown rather than this specific answer.'
+        },
+        'charcot': {
+          es: 'Jean-Martin Charcot estudió la histeria y la hipnosis en el siglo XIX, pero no desarrolló este modelo.',
+          en: 'Jean-Martin Charcot studied hysteria and hypnosis in the 1800s, rather than developing this model.'
+        },
+        'janet': {
+          es: 'Pierre Janet fue pionero en disociación y fases tempranas, pero el autor acreditado para esta pregunta es distinto.',
+          en: 'Pierre Janet pioneered dissociation research and early phased ideas, though a different pioneer is credited here.'
+        },
+        'wolpe': {
+          es: 'Joseph Wolpe desarrolló la desensibilización sistemática (base de la terapia de exposición), no este modelo.',
+          en: 'Joseph Wolpe developed systematic desensitization (influencing exposure therapy), not this model.'
+        },
+        'herman': {
+          es: 'Judith Herman formuló el modelo trifásico de recuperación del trauma, no esta técnica específica.',
+          en: 'Judith Herman formalized the tri-phasic trauma recovery model, not this specific technique.'
+        },
+        'freud': {
+          es: 'Sigmund Freud propuso y luego retractó la teoría de la seducción sobre la histeria, no desarrolló este modelo.',
+          en: 'Sigmund Freud proposed and recanted the seduction theory of hysteria rather than developing this model.'
+        },
+        'shapiro': {
+          es: 'Francine Shapiro desarrolló EMDR, no este concepto.',
+          en: 'Francine Shapiro developed EMDR, rather than this concept.'
+        },
+        'primary traumatic stress': {
+          es: 'El estrés traumático primario ocurre por vivir el evento directamente, no por exposición indirecta o herencia.',
+          en: 'Primary traumatic stress comes from direct firsthand exposure rather than indirect or inherited exposure.'
+        },
+        'secondary traumatic stress': {
+          es: 'El estrés traumático secundario surge al escuchar o presenciar el trauma de otra persona, no en carne propia ni por herencia.',
+          en: 'Secondary traumatic stress arises from hearing about another person’s trauma, not direct or inherited trauma.'
+        },
+        'emotional contagion': {
+          es: 'El contagio emocional es la sincronización inmediata de estados afectivos por empatía somática.',
+          en: 'Emotional contagion refers to immediate autonomic mirroring via somatic empathy.'
+        },
+        'epigenetic trauma': {
+          es: 'El trauma epigenético se refiere a cambios heredables en la expresión genética, no a la exposición directa actual.',
+          en: 'Epigenetic trauma refers to heritable shifts in gene expression across generations.'
+        },
+        'hyperarousal': {
+          es: 'La hiperactivación implica hipervigilancia, sobresalto o irritabilidad; no incluye flashbacks ni evitación.',
+          en: 'Hyperarousal involves hypervigilance, startle, and irritability—not flashbacks or avoidance.'
+        },
+        'intrusion': {
+          es: 'La intrusión consiste en flashbacks, pesadillas y recuerdos involuntarios, no en evitar detonantes ni adormecimiento.',
+          en: 'Intrusion involves flashbacks, nightmares, and unwanted memories rather than avoidance or numbing.'
+        },
+        'numbing': {
+          es: 'El embotamiento (numbing) es la desconexión o anestesia emocional.',
+          en: 'Numbing refers to emotional blunting or detachment.'
+        },
+        'avoidance': {
+          es: 'La evitación implica esquivar activamente personas, sonidos, olores o lugares asociados al trauma.',
+          en: 'Avoidance involves actively steering clear of sounds, smells, or places tied to trauma.'
+        },
+        'confidentiality': {
+          es: 'La confidencialidad protege la privacidad ordinaria, pero cede ante deber de advertir peligro inminente o abuso infantil.',
+          en: 'Confidentiality protects client privacy, but yields when duty to warn or mandated reporting applies.'
+        },
+        'duty to warn': {
+          es: 'El deber de advertir aplica ante amenazas graves e inminentes contra una víctima identificable.',
+          en: 'Duty to warn applies specifically to imminent threats of serious violence against an identifiable victim.'
+        },
+        'mandated reporting': {
+          es: 'El reporte obligatorio aplica ante sospecha o evidencia de abuso o negligencia hacia menores o personas vulnerables.',
+          en: 'Mandated reporting applies specifically to suspected abuse or neglect of children or vulnerable persons.'
+        },
+        'beneficence and non-maleficence': {
+          es: 'Beneficencia y no maleficencia se refieren al principio general de hacer el bien y no causar daño.',
+          en: 'Beneficence and non-maleficence refer broadly to doing good and doing no harm ("first, do no harm").'
+        },
+        'scope of practice': {
+          es: 'El alcance de práctica define qué intervenciones estás legalmente capacitado y licenciado para realizar.',
+          en: 'Scope of practice defines what services you are trained and licensed to perform.'
+        },
+        'professional boundaries': {
+          es: 'Los límites profesionales regulan la relación interpersonal apropiada entre clínico y paciente.',
+          en: 'Professional boundaries govern appropriate interpersonal dynamics between clinician and client.'
+        },
+        'emdr': {
+          es: 'EMDR usa estimulación bilateral para reprocesar trauma, pero la guía señala otro modelo como el más respaldado en niños.',
+          en: 'EMDR uses bilateral stimulation to reprocess trauma, though another model has stronger evidence specifically for children.'
+        }
+      };
+
+      /* ========================================================================
          2. APPLICATION STATE & STORAGE
          ======================================================================== */
       const STORAGE_KEY_MUTE = 'studyoot_muted_v1';
@@ -2619,6 +3428,10 @@
           orderRandomSub: 'Sin repetir preguntas',
           orderSeq: '📋 Secuencial',
           orderSeqSub: 'Orden original (1 → N)',
+          weekFilterLabel: 'Semana / Tema',
+          weekAll: 'Todas las semanas (1–11)',
+          shuffleAnsTitle: 'Opciones dinámicas',
+          shuffleAnsLabel: '🎲 Mezclar opciones',
           btnStart: '▶ ¡Comenzar Quiz!',
           titleLobby: 'Studyoot! — Lobby de Estudio',
           titleGame: 'Jugando — Studyoot!',
@@ -2634,6 +3447,10 @@
           timeoutTitle: '⏰ Incorrect! (Se acabó el tiempo)',
           incorrectTitle: '❌ Incorrect!',
           correctAnswerIs: (txt) => `Respuesta correcta: ${txt}`,
+          wrongAnswerDetail: (chosen, correct) => `Tu elección: ${chosen} · Respuesta correcta: ${correct}`,
+          explainWhyWrongLabel: 'Por qué tu respuesta no es correcta:',
+          explainWhyCorrectLabel: 'Por qué es correcta:',
+          explainKeyTakeawayLabel: 'Dato clave:',
           nextQuestion: 'Siguiente Pregunta →',
           seePodium: 'Ver Podio y Resultados 🏆',
           yourScore: 'Tu Score',
@@ -2686,6 +3503,10 @@
           orderRandomSub: 'No repeats',
           orderSeq: '📋 Sequential',
           orderSeqSub: 'Original order (1 → N)',
+          weekFilterLabel: 'Week / Topic',
+          weekAll: 'All weeks (1–11)',
+          shuffleAnsTitle: 'Dynamic options',
+          shuffleAnsLabel: '🎲 Shuffle choices',
           btnStart: '▶ Start Quiz!',
           titleLobby: 'Studyoot! — Study Lobby',
           titleGame: 'Playing — Studyoot!',
@@ -2701,6 +3522,10 @@
           timeoutTitle: "⏰ Incorrect! (Time's Up!)",
           incorrectTitle: '❌ Incorrect!',
           correctAnswerIs: (txt) => `Correct answer: ${txt}`,
+          wrongAnswerDetail: (chosen, correct) => `Your choice: ${chosen} · Correct answer: ${correct}`,
+          explainWhyWrongLabel: 'Why your choice wasn’t right:',
+          explainWhyCorrectLabel: 'Why it’s right:',
+          explainKeyTakeawayLabel: 'Key takeaway:',
           nextQuestion: 'Next Question →',
           seePodium: 'View Podium & Results 🏆',
           yourScore: 'Your Score',
@@ -2745,6 +3570,8 @@
         mode: 'classic',       // 'classic' | 'relaxed'
         roundSize: '10',       // '10' | '20' | '50' | 'all'
         order: 'random',       // 'random' | 'sequential'
+        weekFilter: 'all',     // 'all' | 'Week 1'..'Week 11'
+        shuffleAnswers: true,
         isErrorReviewMode: false,
 
         // Active game state
@@ -2791,17 +3618,22 @@
         deckTitle: document.getElementById('deck-title'),
         deckCountBadge: document.getElementById('deck-count-badge'),
         deckMeta: document.getElementById('deck-meta'),
+        weekFilter: document.getElementById('week-filter'),
+        shuffleAnswers: document.getElementById('shuffle-answers'),
         btnStartQuiz: document.getElementById('btn-start-quiz'),
 
         // Game
         hudProgress: document.getElementById('hud-progress'),
         hudScore: document.getElementById('hud-score'),
+        hudScoreDelta: document.getElementById('hud-score-delta'),
         hudStreak: document.getElementById('hud-streak'),
         hudModeLabel: document.getElementById('hud-mode-label'),
+        roundProgressFill: document.getElementById('round-progress-fill'),
         timerBarFill: document.getElementById('timer-bar-fill'),
         circleTimer: document.getElementById('circle-timer'),
         circleTimerFg: document.getElementById('circle-timer-fg'),
         circleTimerText: document.getElementById('circle-timer-text'),
+        questionCard: document.querySelector('.question-card'),
         questionTypeTag: document.getElementById('question-type-tag'),
         questionText: document.getElementById('question-text'),
         answersGrid: document.getElementById('answers-grid'),
@@ -2809,6 +3641,7 @@
         feedbackBanner: document.getElementById('feedback-banner'),
         feedbackTitle: document.getElementById('feedback-title'),
         feedbackSub: document.getElementById('feedback-sub'),
+        feedbackExplain: document.getElementById('feedback-explain'),
         btnNextQuestion: document.getElementById('btn-next-question'),
 
         // Results
@@ -2913,6 +3746,53 @@
         );
       }
 
+      function getFilteredBank(weekValue) {
+        if (!weekValue || weekValue === 'all') return [...state.bankQuestions];
+        const prefix = `${weekValue}`;
+        return state.bankQuestions.filter(q => (q.meta || '').endsWith(prefix));
+      }
+
+      function updateLobbyDeckCount() {
+        const weekVal = dom.weekFilter ? dom.weekFilter.value : 'all';
+        const filtered = getFilteredBank(weekVal);
+        dom.deckCountBadge.textContent = t('deckCount', filtered.length);
+      }
+
+      function getQuestionId(q) {
+        const m = (q && q.meta) ? q.meta.match(/^(Q\d+)/) : null;
+        return m ? m[1] : '';
+      }
+
+      function getExplanationData(q, chosenText, isCorrect, isTimeout) {
+        const qId = getQuestionId(q);
+        const langKey = state.lang === 'en' ? 'en' : 'es';
+        const expEntry = EXPLANATIONS[qId];
+        const mainText = expEntry ? expEntry[langKey] : '';
+        let distractorText = '';
+        if (!isCorrect && !isTimeout && chosenText) {
+          const norm = chosenText.trim().toLowerCase();
+          const dEntry = DISTRACTOR_NOTES[norm];
+          if (dEntry) distractorText = dEntry[langKey];
+        }
+        return { mainText, distractorText };
+      }
+
+      function prepareQuestionForSession(q, shouldShuffle) {
+        const copy = {
+          ...q,
+          answers: [...q.answers],
+          correctIndices: [...q.correctIndices]
+        };
+        const hasRelativeOption = copy.answers.some(a => /\b(all|none) of the above\b/i.test(a));
+        if (!shouldShuffle || copy.answers.length <= 2 || hasRelativeOption) {
+          return copy;
+        }
+        const perm = shuffleArray(copy.answers.map((_, i) => i));
+        copy.answers = perm.map(oldIdx => q.answers[oldIdx]);
+        copy.correctIndices = q.correctIndices.map(oldIdx => perm.indexOf(oldIdx));
+        return copy;
+      }
+
       function applyLanguage() {
         document.documentElement.lang = state.lang;
         dom.langLabel.textContent = t('langBtn');
@@ -2927,7 +3807,7 @@
         });
 
         updateMuteUI();
-        dom.deckCountBadge.textContent = t('deckCount', state.bankQuestions.length);
+        updateLobbyDeckCount();
         dom.deckMeta.textContent = t('deckMetaDefault');
 
         if (state.phase === 'lobby') {
@@ -3014,6 +3894,8 @@
         state.mode = document.querySelector('input[name="study-mode"]:checked')?.value || 'classic';
         state.roundSize = document.querySelector('input[name="round-size"]:checked')?.value || '10';
         state.order = document.querySelector('input[name="question-order"]:checked')?.value || 'random';
+        state.weekFilter = dom.weekFilter ? dom.weekFilter.value : 'all';
+        state.shuffleAnswers = dom.shuffleAnswers ? dom.shuffleAnswers.checked : true;
       }
 
       function startQuizSession(customSubset = null) {
@@ -3023,20 +3905,22 @@
 
         if (customSubset) {
           state.isErrorReviewMode = true;
-          state.deck = state.order === 'random' ? shuffleArray(customSubset) : [...customSubset];
+          const ordered = state.order === 'random' ? shuffleArray(customSubset) : [...customSubset];
+          state.deck = ordered.map(q => prepareQuestionForSession(q, state.shuffleAnswers));
         } else {
           readLobbyConfig();
           state.isErrorReviewMode = false;
 
+          const basePool = getFilteredBank(state.weekFilter);
           let pool = state.order === 'random'
-            ? shuffleArray(state.bankQuestions)
-            : [...state.bankQuestions];
+            ? shuffleArray(basePool)
+            : [...basePool];
 
           if (state.roundSize !== 'all') {
             const limit = Number(state.roundSize);
             pool = pool.slice(0, Math.min(limit, pool.length));
           }
-          state.deck = pool;
+          state.deck = pool.map(q => prepareQuestionForSession(q, state.shuffleAnswers));
         }
 
         state.currentIndex = 0;
@@ -3057,9 +3941,12 @@
         state.phase = 'question';
         state.lastFeedback = null;
 
-        // Update HUD
+        // Update HUD & round progress bar
         dom.hudProgress.textContent = t('progress', state.currentIndex + 1, state.deck.length);
         dom.hudScore.textContent = `🏆 ${state.score.toLocaleString()} pts`;
+        if (dom.roundProgressFill && state.deck.length > 0) {
+          dom.roundProgressFill.style.transform = `scaleX(${(state.currentIndex + 1) / state.deck.length})`;
+        }
         updateStreakPill(false);
 
         if (state.isErrorReviewMode) {
@@ -3068,11 +3955,16 @@
           dom.hudModeLabel.textContent = state.mode === 'classic' ? t('modeClassic') : t('modeRelaxed');
         }
 
-        // Question content
+        // Question content + pop entrance
         const isTrueFalse = q.answers.length === 2;
         const typeLabel = isTrueFalse ? t('typeTF') : t('typeMC');
         dom.questionTypeTag.textContent = q.meta ? `${q.meta} · ${typeLabel}` : typeLabel;
         dom.questionText.textContent = q.question;
+        if (dom.questionCard) {
+          dom.questionCard.classList.remove('is-entering');
+          void dom.questionCard.offsetWidth;
+          dom.questionCard.classList.add('is-entering');
+        }
 
         // Configure answer grid (4+ cards vs 2 large Blue/Red cards for True/False)
         dom.answersGrid.classList.toggle('is-tf', isTrueFalse);
@@ -3089,7 +3981,7 @@
           btn.classList.remove(
             'ans-btn--red', 'ans-btn--blue', 'ans-btn--yellow', 'ans-btn--green',
             'ans-btn--purple', 'ans-btn--teal', 'ans-btn--orange',
-            'is-correct', 'is-dimmed', 'is-wrong-pick'
+            'is-correct', 'is-dimmed', 'is-wrong-pick', 'is-entering'
           );
 
           if (idx >= q.answers.length) {
@@ -3109,9 +4001,16 @@
           btn.querySelector('.ans-text').textContent = q.answers[idx];
           btn.querySelector('.ans-status-badge').textContent = '';
           btn.setAttribute('aria-label', t('optionAria', idx + 1, q.answers[idx]));
+
+          void btn.offsetWidth;
+          btn.classList.add('is-entering');
         });
 
         dom.feedbackBanner.hidden = true;
+        if (dom.feedbackExplain) {
+          dom.feedbackExplain.hidden = true;
+          dom.feedbackExplain.innerHTML = '';
+        }
 
         // Start timer
         state.questionDuration = q.timeLimit > 0 ? q.timeLimit : 20;
@@ -3246,6 +4145,7 @@
         dom.answerButtons.forEach((btn, idx) => {
           if (btn.hidden) return;
           btn.disabled = true;
+          btn.classList.remove('is-entering');
 
           const badge = btn.querySelector('.ans-status-badge');
           if (q.correctIndices.includes(idx)) {
@@ -3259,23 +4159,55 @@
           }
         });
 
-        // Update HUD
-        dom.hudScore.textContent = `🏆 ${state.score.toLocaleString()} pts`;
+        // Update HUD with smooth score pop
+        const gained = basePoints + streakBonus;
+        const prevScore = state.score - gained;
+        animateHudScore(prevScore, state.score);
+        if (gained > 0 && dom.hudScoreDelta) {
+          dom.hudScoreDelta.textContent = `+${gained.toLocaleString()} pts`;
+          dom.hudScoreDelta.classList.remove('is-popping');
+          void dom.hudScoreDelta.offsetWidth;
+          dom.hudScoreDelta.classList.add('is-popping');
+        }
         updateStreakPill(isCorrect);
 
-        // Show immediate feedback banner
+        if (isCorrect && state.streak > 0 && state.streak % 5 === 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          launchConfetti();
+        }
+
+        // Show immediate feedback banner with explanation
         state.lastFeedback = {
+          questionObj: q,
           isCorrect,
           isTimeout,
           basePoints,
           streakBonus,
+          chosenText: isTimeout ? '' : (q.answers[chosenIdx] || ''),
           correctText: q.correctIndices.map(i => q.answers[i]).join(' / ')
         };
         dom.feedbackBanner.hidden = false;
         dom.feedbackBanner.className = `feedback-banner ${isCorrect ? 'is-correct' : 'is-incorrect'}`;
         renderFeedbackBanner(state.lastFeedback);
 
-        announce(`${dom.feedbackTitle.textContent} ${dom.feedbackSub.textContent}`);
+        const expData = getExplanationData(q, state.lastFeedback.chosenText, isCorrect, isTimeout);
+        announce(`${dom.feedbackTitle.textContent} ${dom.feedbackSub.textContent} ${expData.mainText}`);
+      }
+
+      function animateHudScore(fromVal, toVal) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || fromVal === toVal) {
+          dom.hudScore.textContent = `🏆 ${toVal.toLocaleString()} pts`;
+          return;
+        }
+        const start = performance.now();
+        const duration = 380;
+        const step = (now) => {
+          const p = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - p, 3);
+          const cur = Math.round(fromVal + (toVal - fromVal) * eased);
+          dom.hudScore.textContent = `🏆 ${cur.toLocaleString()} pts`;
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
       }
 
       function renderFeedbackBanner(fb) {
@@ -3288,7 +4220,53 @@
           dom.feedbackSub.textContent = t('correctAnswerIs', fb.correctText);
         } else {
           dom.feedbackTitle.textContent = t('incorrectTitle');
-          dom.feedbackSub.textContent = t('correctAnswerIs', fb.correctText);
+          dom.feedbackSub.textContent = fb.chosenText
+            ? t('wrongAnswerDetail', fb.chosenText, fb.correctText)
+            : t('correctAnswerIs', fb.correctText);
+        }
+
+        if (dom.feedbackExplain && fb.questionObj) {
+          const { mainText, distractorText } = getExplanationData(
+            fb.questionObj,
+            fb.chosenText,
+            fb.isCorrect,
+            fb.isTimeout
+          );
+          dom.feedbackExplain.innerHTML = '';
+
+          if (!fb.isCorrect && !fb.isTimeout && distractorText) {
+            const wrongRow = document.createElement('div');
+            wrongRow.className = 'feedback-explain-row';
+            const icon = document.createElement('span');
+            icon.className = 'feedback-explain-icon';
+            icon.textContent = '✕';
+            const body = document.createElement('span');
+            const strong = document.createElement('strong');
+            strong.textContent = t('explainWhyWrongLabel') + ' ';
+            body.appendChild(strong);
+            body.appendChild(document.createTextNode(distractorText));
+            wrongRow.appendChild(icon);
+            wrongRow.appendChild(body);
+            dom.feedbackExplain.appendChild(wrongRow);
+          }
+
+          if (mainText) {
+            const mainRow = document.createElement('div');
+            mainRow.className = 'feedback-explain-row';
+            const icon = document.createElement('span');
+            icon.className = 'feedback-explain-icon';
+            icon.textContent = fb.isCorrect ? '💡' : '✓';
+            const body = document.createElement('span');
+            const strong = document.createElement('strong');
+            strong.textContent = (fb.isCorrect ? t('explainKeyTakeawayLabel') : t('explainWhyCorrectLabel')) + ' ';
+            body.appendChild(strong);
+            body.appendChild(document.createTextNode(mainText));
+            mainRow.appendChild(icon);
+            mainRow.appendChild(body);
+            dom.feedbackExplain.appendChild(mainRow);
+          }
+
+          dom.feedbackExplain.hidden = dom.feedbackExplain.childElementCount === 0;
         }
 
         const isLast = state.currentIndex >= state.deck.length - 1;
@@ -3424,9 +4402,38 @@
             </div>
           `;
 
-          li.querySelector('.review-q').textContent = q.question;
+          li.querySelector('.review-q').textContent = `${q.meta ? `[${q.meta}] ` : ''}${q.question}`;
           li.querySelector('.js-chosen').textContent = chosenLabel;
           li.querySelector('.js-correct').textContent = correctLabel;
+
+          const { mainText, distractorText } = getExplanationData(
+            q,
+            entry.isTimeout ? '' : q.answers[entry.chosenIndex],
+            entry.isCorrect,
+            entry.isTimeout
+          );
+          if (mainText || distractorText) {
+            const expBox = document.createElement('div');
+            expBox.className = 'review-explain';
+            if (!entry.isCorrect && !entry.isTimeout && distractorText) {
+              const pWrong = document.createElement('div');
+              const sW = document.createElement('strong');
+              sW.textContent = t('explainWhyWrongLabel') + ' ';
+              pWrong.appendChild(sW);
+              pWrong.appendChild(document.createTextNode(distractorText));
+              expBox.appendChild(pWrong);
+            }
+            if (mainText) {
+              const pMain = document.createElement('div');
+              const sM = document.createElement('strong');
+              sM.textContent = (entry.isCorrect ? t('explainKeyTakeawayLabel') : t('explainWhyCorrectLabel')) + ' ';
+              pMain.appendChild(sM);
+              pMain.appendChild(document.createTextNode(mainText));
+              expBox.appendChild(pMain);
+            }
+            li.appendChild(expBox);
+          }
+
           dom.reviewList.appendChild(li);
         });
       }
@@ -3438,13 +4445,14 @@
         const maxOpts = Math.max(4, ...wrongItems.map(e => e.questionObj.answers.length));
         const answerHeaders = Array.from({ length: maxOpts }, (_, i) => `Answer ${i + 1}`);
 
-        // Export in Blooket/Kahoot-compatible columns + "Your Answer" so it can also be re-imported!
+        // Export in Blooket/Kahoot-compatible columns + "Your Answer" + "Explanation"
         const header = [
           'Question Text',
           ...answerHeaders,
           'Time Limit (sec)',
           'Correct Answer(s)',
-          'Your Answer'
+          'Your Answer',
+          'Explanation'
         ];
 
         const rows = wrongItems.map(entry => {
@@ -3452,12 +4460,15 @@
           const chosen = entry.isTimeout ? 'Tiempo agotado' : q.answers[entry.chosenIndex];
           const correctNums = q.correctIndices.map(i => i + 1).join(',');
           const answerCells = Array.from({ length: maxOpts }, (_, i) => q.answers[i] || '');
+          const { mainText, distractorText } = getExplanationData(q, entry.isTimeout ? '' : chosen, false, entry.isTimeout);
+          const expJoined = [distractorText, mainText].filter(Boolean).join(' | ');
           return [
             q.question,
             ...answerCells,
             String(q.timeLimit || 20),
             correctNums,
-            chosen
+            chosen,
+            expJoined
           ];
         });
 
@@ -3560,6 +4571,9 @@
       });
 
       // Navigation & Start
+      if (dom.weekFilter) {
+        dom.weekFilter.addEventListener('change', updateLobbyDeckCount);
+      }
       dom.btnStartQuiz.addEventListener('click', () => startQuizSession(null));
 
       dom.btnQuitQuiz.addEventListener('click', () => {
